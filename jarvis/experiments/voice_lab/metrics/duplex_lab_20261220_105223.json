@@ -1,0 +1,146 @@
+{
+  "session_id": "duplex_lab_20261220_105223",
+  "started_at": "2026-12-20T10:52:23+06:00",
+  "ended_at": "2026-12-20T10:53:48+06:00",
+  "duration_seconds": 84.59,
+  "model_configuration": {
+    "brain": "gemma4:e2b",
+    "brain_backend": "local Ollama HTTP API",
+    "stt": "Sherpa-ONNX streaming Zipformer EN 20M",
+    "stt_model_directory": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\models\\sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "stt_threads": 1,
+    "tts": "Pocket TTS",
+    "tts_language": "english_18m_2026-10",
+    "tts_voice": "michael",
+    "tts_threads": 2,
+    "endpoint_silence_seconds": 1.1,
+    "vad_rms_threshold": 0.008,
+    "barge_in_policy": "Only sustained 2+ word phrases or explicit stop/wait/cancel/pause commands interrupt active playback; speech during model preparation is queued and merged.",
+    "sample_rate_input": 16000,
+    "sample_rate_output": 24000
+  },
+  "audio_devices": {
+    "input_device_index": 1,
+    "input_device_name": "Microphone (AB13X USB Audio)",
+    "input_channels_opened": 1,
+    "input_channel_used": 1,
+    "input_sample_rate": 16000,
+    "output_device_index": 3,
+    "output_device_name": "Microsoft Sound Mapper - Output",
+    "output_sample_rate": 24000,
+    "output_channels": 1
+  },
+  "startup_measurements": {
+    "sherpa_load_seconds": 3.889,
+    "tts_load_seconds": 1.23,
+    "tts_warmup_seconds": 1.396,
+    "tts_warmup_audio_seconds": 0.88,
+    "ollama_warmup_seconds": 1.8,
+    "ollama_reported_model_load_seconds": 0.023
+  },
+  "session_totals": {
+    "turns_transcribed": 1,
+    "interrupted_turns": 1,
+    "brain_errors": 0,
+    "tts_errors": 0,
+    "input_callback_overflows": 0,
+    "input_callback_status_events": 0,
+    "input_audio_seconds": 58.2
+  },
+  "latency_summary": {
+    "STT first partial (ms)": {
+      "count": 1,
+      "mean": 1730.6,
+      "median": 1730.6,
+      "min": 1730.6,
+      "max": 1730.6
+    },
+    "STT final transcript (ms)": {
+      "count": 1,
+      "mean": 3621.2,
+      "median": 3621.2,
+      "min": 3621.2,
+      "max": 3621.2
+    },
+    "Gemma first token (ms)": {
+      "count": 1,
+      "mean": 906.7,
+      "median": 906.7,
+      "min": 906.7,
+      "max": 906.7
+    },
+    "Gemma total generation (ms)": {
+      "count": 1,
+      "mean": 4823.7,
+      "median": 4823.7,
+      "min": 4823.7,
+      "max": 4823.7
+    },
+    "Gemma generation speed (tokens/sec)": {
+      "count": 1,
+      "mean": 5.64,
+      "median": 5.64,
+      "min": 5.64,
+      "max": 5.64
+    },
+    "TTS first audio chunk (ms from TTS start)": {
+      "count": 1,
+      "mean": 948.5,
+      "median": 948.5,
+      "min": 948.5,
+      "max": 948.5
+    },
+    "TTS real-time factor (x)": {
+      "count": 1,
+      "mean": 0.99,
+      "median": 0.99,
+      "min": 0.99,
+      "max": 0.99
+    },
+    "Speech to playback end (ms)": {
+      "count": 1,
+      "mean": 41264.0,
+      "median": 41264.0,
+      "min": 41264.0,
+      "max": 41264.0
+    }
+  },
+  "errors": {
+    "brain": [],
+    "tts": []
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "user_text": "Turn 1",
+      "user_voiced_seconds": 1.7,
+      "queued_before_brain_ms": 0.0,
+      "barge_in": false,
+      "speech_to_first_partial_ms": 1730.6,
+      "speech_to_final_ms": 3621.2,
+      "llm_time_to_first_token_ms": 906.7,
+      "llm_total_ms": 4823.7,
+      "llm_prompt_eval_ms": 700.1,
+      "llm_generation_ms": 3904.2,
+      "llm_tokens_per_second": 5.64,
+      "tts_first_chunk_ms": 948.5,
+      "tts_compute_ms": 5795.5,
+      "tts_audio_seconds": 5.84,
+      "tts_real_time_factor": 0.992,
+      "final_to_first_playback_ms": null,
+      "speech_to_first_playback_ms": null,
+      "speech_to_playback_end_ms": 41264.0,
+      "playback_duration_ms": null,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "[hidden in voice-only mode]",
+      "brain_error": "",
+      "tts_error": ""
+    }
+  ],
+  "files": {
+    "turn_csv": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_105223.csv",
+    "session_json": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_105223.json",
+    "readable_report": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_105223_report.txt"
+  }
+}

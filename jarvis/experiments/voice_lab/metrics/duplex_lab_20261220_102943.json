@@ -1,0 +1,207 @@
+{
+  "session_id": "duplex_lab_20261220_102943",
+  "started_at": "2026-12-20T10:29:43+06:00",
+  "ended_at": "2026-12-20T10:31:59+06:00",
+  "duration_seconds": 135.44,
+  "model_configuration": {
+    "brain": "gemma4:e2b",
+    "brain_backend": "local Ollama HTTP API",
+    "stt": "Sherpa-ONNX streaming Zipformer EN 20M",
+    "stt_model_directory": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\models\\sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "stt_threads": 1,
+    "tts": "Pocket TTS",
+    "tts_language": "english_18m_2026-10",
+    "tts_voice": "michael",
+    "tts_threads": 2,
+    "endpoint_silence_seconds": 1.1,
+    "vad_rms_threshold": 0.008,
+    "barge_in_policy": "Only sustained 2+ word phrases or explicit stop/wait/cancel/pause commands interrupt active playback; speech during model preparation is queued and merged.",
+    "sample_rate_input": 16000,
+    "sample_rate_output": 24000
+  },
+  "audio_devices": {
+    "input_device_index": 1,
+    "input_device_name": "Microphone (AB13X USB Audio)",
+    "input_channels_opened": 1,
+    "input_channel_used": 1,
+    "input_sample_rate": 16000,
+    "output_device_index": 3,
+    "output_device_name": "Microsoft Sound Mapper - Output",
+    "output_sample_rate": 24000,
+    "output_channels": 1
+  },
+  "startup_measurements": {
+    "sherpa_load_seconds": 6.667,
+    "tts_load_seconds": 1.601,
+    "tts_warmup_seconds": 1.431,
+    "tts_warmup_audio_seconds": 1.04,
+    "ollama_warmup_seconds": 2.414,
+    "ollama_reported_model_load_seconds": 0.036
+  },
+  "session_totals": {
+    "turns_transcribed": 3,
+    "interrupted_turns": 3,
+    "brain_errors": 0,
+    "tts_errors": 0,
+    "input_callback_overflows": 0,
+    "input_callback_status_events": 0,
+    "input_audio_seconds": 93.7
+  },
+  "latency_summary": {
+    "STT first partial (ms)": {
+      "count": 3,
+      "mean": 1252.63,
+      "median": 901.5,
+      "min": 487.3,
+      "max": 2369.1
+    },
+    "STT final transcript (ms)": {
+      "count": 3,
+      "mean": 17066.5,
+      "median": 14362.7,
+      "min": 4259.5,
+      "max": 32577.3
+    },
+    "Gemma first token (ms)": {
+      "count": 3,
+      "mean": 2446.87,
+      "median": 2412.3,
+      "min": 1215.6,
+      "max": 3712.7
+    },
+    "Gemma total generation (ms)": {
+      "count": 3,
+      "mean": 14904.97,
+      "median": 13772.7,
+      "min": 9957.2,
+      "max": 20985.0
+    },
+    "Gemma generation speed (tokens/sec)": {
+      "count": 3,
+      "mean": 3.12,
+      "median": 2.85,
+      "min": 2.81,
+      "max": 3.69
+    },
+    "TTS first audio chunk (ms from TTS start)": {
+      "count": 3,
+      "mean": 9119.9,
+      "median": 9670.7,
+      "min": 5234.8,
+      "max": 12454.2
+    },
+    "TTS real-time factor (x)": {
+      "count": 3,
+      "mean": 2.76,
+      "median": 3.34,
+      "min": 0.0,
+      "max": 4.94
+    },
+    "Speech to first playback (ms)": {
+      "count": 3,
+      "mean": 34686.13,
+      "median": 34785.7,
+      "min": 14536.8,
+      "max": 54735.9
+    },
+    "Speech to playback end (ms)": {
+      "count": 3,
+      "mean": 48326.43,
+      "median": 56882.3,
+      "min": 20862.8,
+      "max": 67234.2
+    }
+  },
+  "errors": {
+    "brain": [],
+    "tts": []
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "user_text": "UD THE MILL CONDEMU",
+      "user_voiced_seconds": 2.1,
+      "queued_before_brain_ms": 0.0,
+      "barge_in": false,
+      "speech_to_first_partial_ms": 2369.1,
+      "speech_to_final_ms": 4259.5,
+      "llm_time_to_first_token_ms": 1215.6,
+      "llm_total_ms": 9957.2,
+      "llm_prompt_eval_ms": 851.1,
+      "llm_generation_ms": 8669.3,
+      "llm_tokens_per_second": 3.69,
+      "tts_first_chunk_ms": 5234.8,
+      "tts_compute_ms": 11505.0,
+      "tts_audio_seconds": 3.44,
+      "tts_real_time_factor": 3.344,
+      "final_to_first_playback_ms": 10277.3,
+      "speech_to_first_playback_ms": 14536.8,
+      "speech_to_playback_end_ms": 20862.8,
+      "playback_duration_ms": 6326.0,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "Sir, I require clarification on that request. Are you referring to a specific document, a system, or a task related to the Mill Condemnu?",
+      "brain_error": "",
+      "tts_error": ""
+    },
+    {
+      "turn": 2,
+      "user_text": "HALLO. SIR I REQUIREDIATELY PATIENCE",
+      "user_voiced_seconds": 2.1,
+      "queued_before_brain_ms": 12360.2,
+      "barge_in": true,
+      "speech_to_first_partial_ms": 487.3,
+      "speech_to_final_ms": 14362.7,
+      "llm_time_to_first_token_ms": 3712.7,
+      "llm_total_ms": 13772.7,
+      "llm_prompt_eval_ms": 3246.4,
+      "llm_generation_ms": 10334.7,
+      "llm_tokens_per_second": 2.81,
+      "tts_first_chunk_ms": 9670.7,
+      "tts_compute_ms": 31239.5,
+      "tts_audio_seconds": 6.32,
+      "tts_real_time_factor": 4.943,
+      "final_to_first_playback_ms": 20423.0,
+      "speech_to_first_playback_ms": 34785.7,
+      "speech_to_playback_end_ms": 56882.3,
+      "playback_duration_ms": 22096.6,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "Sir, patience is a virtue, but it is often best applied to the process rather than the outcome. What is currently demanding your attention?",
+      "brain_error": "",
+      "tts_error": ""
+    },
+    {
+      "turn": 3,
+      "user_text": "HELLO JOHN'S EYES. ED THE WATER WENT TO THE PRINCESS ROUGH THE YOUNG PRINCE",
+      "user_voiced_seconds": 2.0,
+      "queued_before_brain_ms": 27126.6,
+      "barge_in": true,
+      "speech_to_first_partial_ms": 901.5,
+      "speech_to_final_ms": 32577.3,
+      "llm_time_to_first_token_ms": 2412.3,
+      "llm_total_ms": 20985.0,
+      "llm_prompt_eval_ms": 2275.7,
+      "llm_generation_ms": 18566.3,
+      "llm_tokens_per_second": 2.85,
+      "tts_first_chunk_ms": 12454.2,
+      "tts_compute_ms": 0.0,
+      "tts_audio_seconds": 1.92,
+      "tts_real_time_factor": 0.0,
+      "final_to_first_playback_ms": 22158.5,
+      "speech_to_first_playback_ms": 54735.9,
+      "speech_to_playback_end_ms": 67234.2,
+      "playback_duration_ms": 12498.3,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "Sir ,  that  sounds  like  a  situation  requiring  immediate  assessment .  Are  you  referring  to  a  specific  incident  or  a  system  that  has  experienced  a  failure ?",
+      "brain_error": "",
+      "tts_error": ""
+    }
+  ],
+  "files": {
+    "turn_csv": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_102943.csv",
+    "session_json": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_102943.json",
+    "readable_report": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_102943_report.txt"
+  }
+}

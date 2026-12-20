@@ -1,0 +1,174 @@
+JARVIS LOCAL DUPLEX LAB — SESSION REPORT
+==========================================================
+Session: duplex_lab_20261220_095604
+Started: 2026-12-20T09:56:04+06:00
+Ended:   2026-12-20T09:57:40+06:00
+Duration: 96.3 seconds (1.6 minutes)
+
+LOCAL MODEL CONFIGURATION
+Brain: gemma4:e2b (Ollama, local)
+STT: Sherpa-ONNX streaming Zipformer EN 20M (local CPU)
+TTS: Pocket TTS / michael (local)
+
+STARTUP TIMINGS
+sherpa load seconds: 4.566
+tts load seconds: 1.53
+tts warmup seconds: 1.003
+tts warmup audio seconds: 0.88
+ollama warmup seconds: 3.737
+ollama reported model load seconds: 0.095
+
+SESSION TOTALS
+Recognised turns: 15
+Interrupted turns: 15
+Gemma errors: 0
+TTS errors: 0
+Input overflows: 0
+Input audio captured: 57.2 seconds
+
+LATENCY SUMMARY (milliseconds unless stated)
+STT first partial (ms): mean 259.83, median 0.0, min 0.0, max 954.2 (n=15)
+STT final transcript (ms): mean 1023.27, median 1251.5, min 106.3, max 1654.8 (n=15)
+Gemma first token (ms): mean 1698.61, median 1810.6, min 916.4, max 2768.6 (n=9)
+Speech to playback end (ms): mean 3550.07, median 3152.6, min 1390.6, max 5853.4 (n=15)
+
+TURN-BY-TURN RESULTS
+==========================================================
+
+TURN 1 — O
+Interrupted: True
+STT first partial: 543.0 ms | final: 1141.7 ms
+Gemma first token: 916.4 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 3152.6 ms
+Jarvis response: [no complete response recorded]
+
+TURN 2 — P
+Interrupted: True
+STT first partial: 0.0 ms | final: 252.4 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 1869.1 ms
+Jarvis response: [no complete response recorded]
+
+TURN 3 — HANT
+Interrupted: True
+STT first partial: 358.5 ms | final: 1568.6 ms
+Gemma first token: 1810.6 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 4750.4 ms
+Jarvis response: [no complete response recorded]
+
+TURN 4 — HE EXCLAIMED HE HAD
+Interrupted: True
+STT first partial: 0.0 ms | final: 769.5 ms
+Gemma first token: 1859.8 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 2671.0 ms
+Jarvis response: [no complete response recorded]
+
+TURN 5 — ON THIS
+Interrupted: True
+STT first partial: 954.2 ms | final: 1652.4 ms
+Gemma first token: 1917.6 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 5465.4 ms
+Jarvis response: [no complete response recorded]
+
+TURN 6 — CANNY HENRY
+Interrupted: True
+STT first partial: 664.6 ms | final: 1565.6 ms
+Gemma first token: 1541.5 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 5746.2 ms
+Jarvis response: [no complete response recorded]
+
+TURN 7 — CALLED THE WOMAN
+Interrupted: True
+STT first partial: 0.0 ms | final: 1310.2 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 3215.5 ms
+Jarvis response: [no complete response recorded]
+
+TURN 8 — AGAIN
+Interrupted: True
+STT first partial: 664.4 ms | final: 1251.5 ms
+Gemma first token: 1572.2 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 2906.4 ms
+Jarvis response: [no complete response recorded]
+
+TURN 9 — ST
+Interrupted: True
+STT first partial: 0.0 ms | final: 106.3 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 1390.6 ms
+Jarvis response: [no complete response recorded]
+
+TURN 10 — TIME
+Interrupted: True
+STT first partial: 712.7 ms | final: 1290.4 ms
+Gemma first token: 2768.6 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 5853.4 ms
+Jarvis response: [no complete response recorded]
+
+TURN 11 — ALL THESE WORD
+Interrupted: True
+STT first partial: 0.0 ms | final: 1654.8 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 3794.2 ms
+Jarvis response: [no complete response recorded]
+
+TURN 12 — I CAN
+Interrupted: True
+STT first partial: 0.0 ms | final: 287.1 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 1540.4 ms
+Jarvis response: [no complete response recorded]
+
+TURN 13 — POSIT
+Interrupted: True
+STT first partial: 0.0 ms | final: 623.5 ms
+Gemma first token: 1826.0 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 5733.8 ms
+Jarvis response: [no complete response recorded]
+
+TURN 14 — WORK
+Interrupted: True
+STT first partial: 0.0 ms | final: 588.0 ms
+Gemma first token: 1074.8 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 2183.1 ms
+Jarvis response: [no complete response recorded]
+
+TURN 15 — S THAT COMPLETE
+Interrupted: True
+STT first partial: 0.0 ms | final: 1287.0 ms
+Gemma first token: None ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 2978.9 ms
+Jarvis response: [no complete response recorded]
+
+A note on interpretation: RTF below 1.0x means TTS generated faster than playback; RTF above 1.0x means generation was slower than real time.
+Interrupted turns may have incomplete generation/playback measurements.

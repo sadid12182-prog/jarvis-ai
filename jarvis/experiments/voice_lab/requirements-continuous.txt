@@ -1,0 +1,5 @@
+# Additions for the continuous, full-duplex local voice runner.
+# The project environment already provides torch, pocket-tts, sounddevice,
+# numpy and httpx; these are the two new packages required by this runner.
+moonshine-voice
+pywebrtc-audio==0.2.0

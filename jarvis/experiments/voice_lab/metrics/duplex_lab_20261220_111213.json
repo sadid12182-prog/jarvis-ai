@@ -1,0 +1,118 @@
+{
+  "session_id": "duplex_lab_20261220_111213",
+  "started_at": "2026-12-20T11:12:13+06:00",
+  "ended_at": "2026-12-20T11:13:04+06:00",
+  "duration_seconds": 51.38,
+  "model_configuration": {
+    "brain": "gemma4:e2b",
+    "brain_backend": "local Ollama HTTP API",
+    "stt": "Sherpa-ONNX streaming Zipformer EN 20M",
+    "stt_model_directory": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\models\\sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "stt_threads": 1,
+    "tts": "Pocket TTS",
+    "tts_language": "english_18m_2026-10",
+    "tts_voice": "michael",
+    "tts_threads": 2,
+    "endpoint_silence_seconds": 1.1,
+    "vad_rms_threshold": 0.006,
+    "barge_in_policy": "Only sustained 2+ word phrases or explicit stop/wait/cancel/pause commands interrupt active playback; speech during model preparation is queued and merged.",
+    "sample_rate_input": 16000,
+    "sample_rate_output": 24000
+  },
+  "audio_devices": {
+    "input_device_index": 1,
+    "input_device_name": "Microphone (AB13X USB Audio)",
+    "input_channels_opened": 1,
+    "input_channel_used": 0,
+    "input_sample_rate": 16000,
+    "output_device_index": 4,
+    "output_device_name": "FxSound Speakers (FxSound Audio",
+    "output_sample_rate": 24000,
+    "output_channels": 1
+  },
+  "startup_measurements": {
+    "sherpa_load_seconds": 5.128,
+    "tts_load_seconds": 0.895,
+    "tts_warmup_seconds": 0.793,
+    "tts_warmup_audio_seconds": 0.88,
+    "ollama_warmup_seconds": 1.875,
+    "ollama_reported_model_load_seconds": 0.022
+  },
+  "session_totals": {
+    "turns_transcribed": 1,
+    "interrupted_turns": 1,
+    "brain_errors": 0,
+    "tts_errors": 0,
+    "input_callback_overflows": 0,
+    "input_callback_status_events": 0,
+    "input_audio_seconds": 26.6
+  },
+  "latency_summary": {
+    "STT first partial (ms)": {
+      "count": 1,
+      "mean": 753.4,
+      "median": 753.4,
+      "min": 753.4,
+      "max": 753.4
+    },
+    "STT final transcript (ms)": {
+      "count": 1,
+      "mean": 1927.7,
+      "median": 1927.7,
+      "min": 1927.7,
+      "max": 1927.7
+    },
+    "Gemma first token (ms)": {
+      "count": 1,
+      "mean": 1099.4,
+      "median": 1099.4,
+      "min": 1099.4,
+      "max": 1099.4
+    },
+    "Speech to playback end (ms)": {
+      "count": 1,
+      "mean": 6002.9,
+      "median": 6002.9,
+      "min": 6002.9,
+      "max": 6002.9
+    }
+  },
+  "errors": {
+    "brain": [],
+    "tts": []
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "user_text": "Turn 1",
+      "user_voiced_seconds": 0.5,
+      "queued_before_brain_ms": 0.0,
+      "barge_in": false,
+      "speech_to_first_partial_ms": 753.4,
+      "speech_to_final_ms": 1927.7,
+      "llm_time_to_first_token_ms": 1099.4,
+      "llm_total_ms": null,
+      "llm_prompt_eval_ms": null,
+      "llm_generation_ms": null,
+      "llm_tokens_per_second": null,
+      "tts_first_chunk_ms": null,
+      "tts_compute_ms": 0.0,
+      "tts_audio_seconds": 0.0,
+      "tts_real_time_factor": null,
+      "final_to_first_playback_ms": null,
+      "speech_to_first_playback_ms": null,
+      "speech_to_playback_end_ms": 6002.9,
+      "playback_duration_ms": null,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "[hidden in voice-only mode]",
+      "brain_error": "",
+      "tts_error": ""
+    }
+  ],
+  "files": {
+    "turn_csv": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_111213.csv",
+    "session_json": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_111213.json",
+    "readable_report": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_111213_report.txt"
+  }
+}

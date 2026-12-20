@@ -1,0 +1,836 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import queue
+import re
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+import numpy as np
+import sounddevice as sd
+from pocket_tts import TTSModel
+from pywebrtc_audio import AudioProcessor
+from moonshine_voice.download import get_model_for_language
+from moonshine_voice.transcriber import ModelArch, Transcriber, TranscriptEventListener
+
+ROOT = Path(__file__).resolve().parents[3]
+LAB = Path(__file__).resolve().parents[1]
+AUDIO_DIR = LAB / "audio"
+RESULTS_DIR = LAB / "results"
+LOG_DIR = LAB / "logs"
+
+AUDIO_RATE = 48_000
+AUDIO_BLOCK = 480  # 10 ms; WebRTC APM's natural processing interval
+TTS_RATE_FALLBACK = 24_000
+DEFAULT_MODEL = os.getenv("JARVIS_LAB_MODEL", "gemma4:e2b")
+DEFAULT_OLLAMA_URL = os.getenv("JARVIS_LAB_OLLAMA_URL", "http://127.0.0.1:11434")
+DEFAULT_VOICE = os.getenv(
+    "JARVIS_LAB_VOICE",
+    str(ROOT / "models" / "local_tts" / "pocket_tts" / "michael.wav"),
+)
+
+SYSTEM_PROMPT = (
+    "You are JARVIS, a calm, intelligent, natural British male voice assistant. "
+    "Speak like a real conversational partner, not a formal chatbot. "
+    "Answer the actual question directly. Usually use one or two concise sentences. "
+    "Use contractions and natural spoken English. Avoid filler, repeated greetings, "
+    "long introductions, lists, headings, Markdown, emojis, and stage directions. "
+    "Do not narrate your thinking. Do not say that you are an AI unless asked. "
+    "When a user interrupts or corrects you, acknowledge it briefly and follow their new point."
+)
+
+
+def say_status(message: str) -> None:
+    print(message, flush=True)
+
+
+def resample_linear(audio: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if audio.size == 0 or source_rate == target_rate:
+        return audio
+    out_len = max(1, int(round(audio.size * target_rate / source_rate)))
+    old_x = np.arange(audio.size, dtype=np.float32)
+    new_x = np.linspace(0, max(0, audio.size - 1), out_len, dtype=np.float32)
+    return np.interp(new_x, old_x, audio).astype(np.float32)
+
+
+def split_speech_buffer(buffer: str, final: bool = False) -> tuple[list[str], str]:
+    """Release sentence-sized speech chunks quickly without cutting every token."""
+    phrases: list[str] = []
+    while True:
+        match = re.search(r"[.!?](?:[\"'”’])?\s+", buffer)
+        if not match:
+            comma = re.search(r"[,;:]\s+", buffer)
+            if comma and len(buffer[: comma.end()].split()) >= 8:
+                match = comma
+        if not match:
+            break
+        phrase = buffer[: match.end()].strip()
+        buffer = buffer[match.end() :].lstrip()
+        if phrase:
+            phrases.append(phrase)
+
+    words = buffer.split()
+    if len(words) >= 12:
+        phrase = " ".join(words[:9]).strip()
+        buffer = " ".join(words[9:]).strip()
+        if phrase:
+            phrases.append(phrase)
+
+    if final and buffer.strip():
+        phrases.append(buffer.strip())
+        buffer = ""
+    return phrases, buffer
+
+
+class FullDuplexAudio:
+    """One full-duplex stream: capture, AEC reference, NS/AGC, and playback."""
+
+    def __init__(
+        self,
+        mic_queue: queue.Queue[np.ndarray],
+        input_device: int | None = None,
+        output_device: int | None = None,
+        enable_aec: bool = True,
+        enable_ns: bool = True,
+        vad_threshold: float = 0.50,
+    ) -> None:
+        self.mic_queue = mic_queue
+        self.play_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=96)
+        self.lock = threading.Lock()
+        self.current: np.ndarray | None = None
+        self.current_offset = 0
+        self.pending_samples = 0
+        self.playback_enabled = False
+        self.reply_in_progress = False
+        self.prebuffer_samples = int(AUDIO_RATE * 0.18)
+        self.drained = threading.Event()
+        self.drained.set()
+        self.first_playback_at: float | None = None
+        self.output_underflows = 0
+        self.input_overflows = 0
+        self.apm_errors = 0
+        self.last_speech_probability = 0.0
+        self.last_speech_detected_at = 0.0
+        self.vad_threshold = vad_threshold
+        self._last_status_log = 0.0
+
+        self.apm = AudioProcessor(
+            sample_rate=AUDIO_RATE,
+            num_channels=1,
+            echo_cancellation=enable_aec,
+            noise_suppression=enable_ns,
+            high_pass_filter=True,
+            auto_gain_control=True,
+            ns_level=2,
+            agc_max_gain_db=24.0,
+            stream_delay_ms=40,
+        )
+
+        device = (input_device, output_device)
+        self.stream = sd.Stream(
+            samplerate=AUDIO_RATE,
+            blocksize=AUDIO_BLOCK,
+            channels=(1, 1),
+            dtype="float32",
+            device=device,
+            latency="low",
+            callback=self._callback,
+        )
+
+    def start(self) -> None:
+        self.stream.start()
+
+    def _callback(self, indata, outdata, frames, time_info, status) -> None:
+        if status:
+            if getattr(status, "input_overflow", False):
+                self.input_overflows += 1
+
+        outdata.fill(0)
+        with self.lock:
+            if self.playback_enabled:
+                offset = 0
+                while offset < frames:
+                    if self.current is None or self.current_offset >= self.current.size:
+                        self.current = None
+                        self.current_offset = 0
+                        try:
+                            self.current = self.play_queue.get_nowait()
+                        except queue.Empty:
+                            self.output_underflows += 1
+                            break
+                    take = min(frames - offset, self.current.size - self.current_offset)
+                    outdata[offset : offset + take, 0] = self.current[
+                        self.current_offset : self.current_offset + take
+                    ]
+                    self.current_offset += take
+                    offset += take
+                    self.pending_samples = max(0, self.pending_samples - take)
+                    if self.first_playback_at is None and take:
+                        self.first_playback_at = time.perf_counter()
+                if self.pending_samples == 0 and self.current is None and self.play_queue.empty():
+                    if not self.reply_in_progress:
+                        self.playback_enabled = False
+                    self.drained.set()
+
+        # The exact samples sent to the output device are supplied as AEC's far-end reference.
+        try:
+            near = np.ascontiguousarray(indata[:, 0], dtype=np.float32)
+            far = np.ascontiguousarray(outdata[:, 0], dtype=np.float32)
+            cleaned = self.apm.process(near, far)
+            cleaned = np.asarray(cleaned, dtype=np.float32).reshape(-1)
+            self.last_speech_probability = float(self.apm.speech_probability)
+            if self.last_speech_probability >= self.vad_threshold:
+                self.last_speech_detected_at = time.monotonic()
+        except Exception:
+            self.apm_errors += 1
+            cleaned = np.asarray(indata[:, 0], dtype=np.float32).reshape(-1).copy()
+
+        try:
+            self.mic_queue.put_nowait(cleaned.copy())
+        except queue.Full:
+            # Keep the recognizer close to real time instead of accumulating stale audio.
+            try:
+                self.mic_queue.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self.mic_queue.put_nowait(cleaned.copy())
+            except queue.Full:
+                pass
+
+    def begin_reply(self) -> None:
+        with self.lock:
+            self._drain_play_queue_locked()
+            self.current = None
+            self.current_offset = 0
+            self.pending_samples = 0
+            self.playback_enabled = False
+            self.reply_in_progress = True
+            self.first_playback_at = None
+            self.drained.clear()
+
+    def _drain_play_queue_locked(self) -> None:
+        while True:
+            try:
+                self.play_queue.get_nowait()
+            except queue.Empty:
+                break
+
+    def enqueue_audio(self, audio_48k: np.ndarray, cancel: threading.Event) -> bool:
+        audio = np.asarray(audio_48k, dtype=np.float32).reshape(-1)
+        if audio.size == 0:
+            return True
+        while not cancel.is_set():
+            try:
+                with self.lock:
+                    self.play_queue.put_nowait(audio)
+                    self.pending_samples += audio.size
+                    if self.pending_samples >= self.prebuffer_samples:
+                        self.playback_enabled = True
+                    self.drained.clear()
+                return True
+            except queue.Full:
+                time.sleep(0.01)
+        return False
+
+    def allow_short_remainder(self) -> None:
+        with self.lock:
+            self.reply_in_progress = False
+            if self.pending_samples > 0:
+                self.playback_enabled = True
+            else:
+                self.playback_enabled = False
+                self.drained.set()
+
+    def clear_playback(self) -> None:
+        with self.lock:
+            self._drain_play_queue_locked()
+            self.current = None
+            self.current_offset = 0
+            self.pending_samples = 0
+            self.playback_enabled = False
+            self.reply_in_progress = False
+            self.drained.set()
+
+    def wait_until_drained(self, timeout: float = 45.0) -> bool:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with self.lock:
+                empty = self.pending_samples == 0 and self.current is None and self.play_queue.empty()
+            if empty:
+                return True
+            time.sleep(0.025)
+        return False
+
+    def close(self) -> None:
+        try:
+            self.stream.stop()
+        finally:
+            self.stream.close()
+
+
+class JarvisTranscriptListener(TranscriptEventListener):
+    def __init__(self, app: "LocalConversation") -> None:
+        super().__init__()
+        self.app = app
+
+    def on_line_started(self, event) -> None:
+        self.app.last_user_speech_started = time.perf_counter()
+
+    def on_line_text_changed(self, event) -> None:
+        text = (getattr(event.line, "text", "") or "").strip()
+        if not text:
+            return
+        self.app.show_live_transcript(text)
+        if (
+            self.app.is_busy
+            and (time.monotonic() - self.app.audio.last_speech_detected_at) < 1.0
+            and self.app.looks_like_real_interruption(text)
+        ):
+            self.app.interrupt_current_turn("user started speaking")
+
+    def on_line_completed(self, event) -> None:
+        line = event.line
+        text = (getattr(line, "text", "") or "").strip()
+        if not text:
+            return
+        latency = getattr(line, "last_transcription_latency_ms", None)
+        self.app.on_user_line_completed(text, latency)
+
+    def on_error(self, event) -> None:
+        error = getattr(event, "error", event)
+        say_status(f"\n[STT ERROR] {error}")
+
+
+class LocalConversation:
+    def __init__(self, args: argparse.Namespace) -> None:
+        self.args = args
+        self.stop_event = threading.Event()
+        self.mic_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=180)
+        self.turn_queue: queue.Queue[tuple[str, float, float | None]] = queue.Queue()
+        self.state_lock = threading.RLock()
+        self.active_cancel: threading.Event | None = None
+        self.active_response: Any = None
+        self.active_busy = False
+        self.partial_lock = threading.Lock()
+        self.last_partial_print = ""
+        self.last_user_speech_started = 0.0
+        self.history: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+        self.voice_path = Path(args.voice)
+        if not self.voice_path.is_absolute():
+            self.voice_path = ROOT / self.voice_path
+
+        say_status("[LLM] Warming local Ollama model...")
+        self.warm_ollama()
+        self.load_tts()
+        self.load_stt()
+
+        # Open the shared microphone/speaker device only after model loading,
+        # so downloads and warm-up do not hold the Windows audio endpoint open.
+        self.audio = FullDuplexAudio(
+            self.mic_queue,
+            input_device=args.input_device,
+            output_device=args.output_device,
+            enable_aec=not args.no_aec,
+            enable_ns=not args.no_noise_suppression,
+            vad_threshold=args.interrupt_vad_threshold,
+        )
+
+        self.mic_thread = threading.Thread(target=self.mic_feed_loop, name="moonshine-audio-feed", daemon=True)
+        self.turn_thread = threading.Thread(target=self.conversation_loop, name="conversation-worker", daemon=True)
+
+    @property
+    def is_busy(self) -> bool:
+        with self.state_lock:
+            return self.active_busy
+
+    def warm_ollama(self) -> None:
+        payload = {
+            "model": self.args.model,
+            "messages": [
+                {"role": "system", "content": "Reply with READY only."},
+                {"role": "user", "content": "Ready?"},
+            ],
+            "stream": False,
+            "think": False,
+            "keep_alive": "30m",
+            "options": {"num_ctx": self.args.num_ctx, "num_predict": 2, "temperature": 0.0, "num_thread": self.args.ollama_threads},
+        }
+        try:
+            response = httpx.post(
+                self.args.ollama_url.rstrip("/") + "/api/chat",
+                json=payload,
+                timeout=httpx.Timeout(180.0, connect=5.0),
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            raise RuntimeError(
+                f"Cannot warm Ollama at {self.args.ollama_url}. Check that Ollama is running and '{self.args.model}' is installed.\n{exc}"
+            ) from exc
+        say_status("[LLM] Gemma loaded and warm.")
+
+    def load_tts(self) -> None:
+        import torch
+
+        if not self.voice_path.is_file():
+            raise FileNotFoundError(f"Pocket TTS voice prompt not found: {self.voice_path}")
+        torch.set_num_threads(2)
+        try:
+            torch.set_num_interop_threads(1)
+        except RuntimeError:
+            pass
+        say_status("[TTS] Loading Pocket TTS and the selected voice...")
+        self.tts_model = TTSModel.load_model()
+        self.voice_state = self.tts_model.get_state_for_audio_prompt(str(self.voice_path))
+        self.tts_rate = int(getattr(self.tts_model, "sample_rate", TTS_RATE_FALLBACK))
+        say_status(f"[TTS] Ready ({self.tts_rate} Hz), using {self.voice_path.name}.")
+        # Small warm-up removes part of the first-turn synthesis penalty.
+        try:
+            for _chunk in self.tts_model.generate_audio_stream(
+                self.voice_state, "Ready.", max_tokens=20, copy_state=True, stop=threading.Event()
+            ):
+                pass
+        except Exception as exc:
+            say_status(f"[TTS] Warm-up warning: {exc}")
+
+    def load_stt(self) -> None:
+        say_status("[STT] Loading Moonshine Small Streaming (English)...")
+        model_path, model_arch = get_model_for_language(
+            "en", wanted_model_arch=ModelArch.SMALL_STREAMING
+        )
+        self.transcriber = Transcriber(
+            model_path=str(model_path),
+            model_arch=model_arch,
+            update_interval=0.25,
+        )
+        self.transcript_listener = JarvisTranscriptListener(self)
+        self.transcriber.add_listener(self.transcript_listener)
+        try:
+            self.transcriber.set_keyterms(
+                ["Jarvis", "Gemma", "Ollama", "LiveKit", "Pocket TTS", "Kokoro", "Moonshine"]
+            )
+        except Exception:
+            pass
+        say_status("[STT] Moonshine is ready.")
+
+    def show_live_transcript(self, text: str) -> None:
+        with self.partial_lock:
+            if text == self.last_partial_print:
+                return
+            self.last_partial_print = text
+            print(f"\r[YOU • live] {text[:140]:<140}", end="", flush=True)
+
+    @staticmethod
+    def looks_like_real_interruption(text: str) -> bool:
+        words = text.lower().strip(" .,!?").split()
+        if not words:
+            return False
+        if len(words) >= 2:
+            return True
+        return words[0] in {"stop", "wait", "no", "actually", "sorry", "hold", "enough", "cancel"}
+
+    def interrupt_current_turn(self, reason: str) -> None:
+        with self.state_lock:
+            cancel = self.active_cancel
+            response = self.active_response
+            busy = self.active_busy
+        if not busy or cancel is None or cancel.is_set():
+            return
+        cancel.set()
+        self.audio.clear_playback()
+        if response is not None:
+            try:
+                response.close()
+            except Exception:
+                pass
+        say_status(f"\n[INTERRUPTED] JARVIS stopped — {reason}.")
+
+    def on_user_line_completed(self, text: str, stt_latency_ms: float | None) -> None:
+        print(f"\r[YOU] {text}")
+        self.last_partial_print = ""
+        completed_at = time.perf_counter()
+        lowered = text.lower().strip(" .,!?")
+        if lowered in {"quit", "exit", "goodbye jarvis", "shut down jarvis"}:
+            self.interrupt_current_turn("voice shutdown command")
+            self.stop_event.set()
+            return
+        if lowered in {"stop", "cancel", "be quiet", "stop talking"}:
+            self.interrupt_current_turn("voice stop command")
+            return
+        self.turn_queue.put((text, completed_at, stt_latency_ms))
+
+    def mic_feed_loop(self) -> None:
+        # WebRTC APM works on the 10 ms device callback. Feed Moonshine in
+        # 30 ms batches to reduce Python/ctypes overhead without adding much delay.
+        pending: list[np.ndarray] = []
+        pending_samples = 0
+        last_feed = time.monotonic()
+        while not self.stop_event.is_set() or not self.mic_queue.empty():
+            try:
+                audio = self.mic_queue.get(timeout=0.03)
+                pending.append(audio)
+                pending_samples += audio.size
+            except queue.Empty:
+                pass
+            should_feed = pending and (
+                pending_samples >= AUDIO_BLOCK * 3
+                or (time.monotonic() - last_feed) >= 0.03
+                or self.stop_event.is_set()
+            )
+            if not should_feed:
+                continue
+            chunk = pending[0] if len(pending) == 1 else np.concatenate(pending)
+            pending.clear()
+            pending_samples = 0
+            last_feed = time.monotonic()
+            try:
+                self.transcriber.add_audio(chunk, AUDIO_RATE)
+            except Exception as exc:
+                say_status(f"\n[STT FEED ERROR] {exc}")
+
+    def conversation_loop(self) -> None:
+        while not self.stop_event.is_set():
+            try:
+                text, speech_end_at, stt_latency_ms = self.turn_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            lowered = text.lower().strip(" .,!?")
+            if lowered in {"clear history", "reset conversation", "forget this conversation"}:
+                self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
+                say_status("[JARVIS] Conversation memory cleared.")
+                continue
+            if self.stop_event.is_set():
+                break
+            self.run_turn(text, speech_end_at, stt_latency_ms)
+
+    def stream_llm(
+        self,
+        messages: list[dict[str, str]],
+        sentence_queue: queue.Queue,
+        result: dict[str, Any],
+        timings: dict[str, float | None],
+        cancel: threading.Event,
+    ) -> None:
+        start = time.perf_counter()
+        buffer = ""
+        full_text: list[str] = []
+        payload = {
+            "model": self.args.model,
+            "messages": messages,
+            "stream": True,
+            "think": False,
+            "keep_alive": "30m",
+            "options": {
+                "temperature": 0.35,
+                "num_ctx": self.args.num_ctx,
+                "num_predict": self.args.max_tokens,
+                "num_thread": self.args.ollama_threads,
+            },
+        }
+        try:
+            with httpx.Client(timeout=httpx.Timeout(120.0, connect=5.0, read=30.0)) as client:
+                with client.stream(
+                    "POST", self.args.ollama_url.rstrip("/") + "/api/chat", json=payload
+                ) as response:
+                    response.raise_for_status()
+                    with self.state_lock:
+                        self.active_response = response
+                    for raw_line in response.iter_lines():
+                        if cancel.is_set():
+                            break
+                        if not raw_line:
+                            continue
+                        item = json.loads(raw_line)
+                        if item.get("error"):
+                            raise RuntimeError(item["error"])
+                        message = item.get("message") or {}
+                        piece = message.get("content") or ""
+                        # Ollama thinking text is deliberately excluded from the spoken answer.
+                        if piece:
+                            if timings["llm_ttft"] is None:
+                                timings["llm_ttft"] = time.perf_counter() - start
+                            full_text.append(piece)
+                            buffer += piece
+                            phrases, buffer = split_speech_buffer(buffer)
+                            for phrase in phrases:
+                                if cancel.is_set():
+                                    break
+                                if timings["llm_first_sentence"] is None:
+                                    timings["llm_first_sentence"] = time.perf_counter() - start
+                                sentence_queue.put(phrase)
+                        if item.get("done"):
+                            # Ollama returns native token and prompt timing statistics
+                            # in nanoseconds on the final streamed object.
+                            for key in (
+                                "eval_count", "eval_duration",
+                                "prompt_eval_count", "prompt_eval_duration",
+                                "load_duration",
+                            ):
+                                if key in item:
+                                    result[key] = item[key]
+                            break
+            if not cancel.is_set():
+                phrases, buffer = split_speech_buffer(buffer, final=True)
+                for phrase in phrases:
+                    if timings["llm_first_sentence"] is None:
+                        timings["llm_first_sentence"] = time.perf_counter() - start
+                    sentence_queue.put(phrase)
+            result["text"] = "".join(full_text).strip()
+        except Exception as exc:
+            if not cancel.is_set():
+                result["error"] = str(exc)
+        finally:
+            timings["llm_finished"] = time.perf_counter()
+            with self.state_lock:
+                self.active_response = None
+            sentence_queue.put(None)
+
+    def tts_worker(
+        self,
+        sentence_queue: queue.Queue,
+        cancel: threading.Event,
+        metrics: dict[str, Any],
+    ) -> None:
+        while not cancel.is_set():
+            try:
+                phrase = sentence_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if phrase is None:
+                break
+            if not phrase.strip():
+                continue
+            print(f"\n[JARVIS] {phrase}", flush=True)
+            try:
+                for chunk in self.tts_model.generate_audio_stream(
+                    self.voice_state,
+                    phrase,
+                    max_tokens=55,
+                    copy_state=True,
+                    stop=cancel,
+                ):
+                    if cancel.is_set():
+                        break
+                    samples = chunk.detach().cpu().numpy().astype(np.float32).reshape(-1)
+                    if samples.size == 0:
+                        continue
+                    audio_48k = resample_linear(samples, self.tts_rate, AUDIO_RATE)
+                    if self.audio.enqueue_audio(audio_48k, cancel):
+                        metrics["tts_chunks"] += 1
+                        metrics["tts_samples"] += int(samples.size)
+            except Exception as exc:
+                if not cancel.is_set():
+                    metrics["tts_error"] = str(exc)
+                    say_status(f"\n[TTS ERROR] {exc}")
+                break
+        self.audio.allow_short_remainder()
+
+    def run_turn(self, text: str, speech_end_at: float, stt_latency_ms: float | None) -> None:
+        cancel = threading.Event()
+        with self.state_lock:
+            self.active_cancel = cancel
+            self.active_response = None
+            self.active_busy = True
+        self.audio.begin_reply()
+        messages = self.history + [{"role": "user", "content": text}]
+        sentence_queue: queue.Queue = queue.Queue()
+        result: dict[str, Any] = {}
+        timings: dict[str, Any] = {
+            "llm_ttft": None,
+            "llm_first_sentence": None,
+            "llm_finished": None,
+        }
+        metrics: dict[str, Any] = {"tts_chunks": 0, "tts_samples": 0}
+        turn_start = time.perf_counter()
+        underflows_before = self.audio.output_underflows
+        apm_errors_before = self.audio.apm_errors
+        input_overflows_before = self.audio.input_overflows
+
+        llm_thread = threading.Thread(
+            target=self.stream_llm,
+            args=(messages, sentence_queue, result, timings, cancel),
+            name="ollama-stream",
+            daemon=True,
+        )
+        tts_thread = threading.Thread(
+            target=self.tts_worker,
+            args=(sentence_queue, cancel, metrics),
+            name="pocket-tts-stream",
+            daemon=True,
+        )
+        tts_thread.start()
+        llm_thread.start()
+
+        llm_thread.join()
+        tts_thread.join()
+        if cancel.is_set():
+            self.audio.clear_playback()
+        else:
+            self.audio.allow_short_remainder()
+            self.audio.wait_until_drained(timeout=60.0)
+
+        end_at = time.perf_counter()
+        first_audio_at = self.audio.first_playback_at
+        reply = result.get("text", "")
+        completed_normally = not cancel.is_set() and not result.get("error")
+        if completed_normally and reply:
+            self.history.append({"role": "user", "content": text})
+            self.history.append({"role": "assistant", "content": reply})
+            self.history = [self.history[0]] + self.history[1:][-8:]
+
+        eval_duration_ns = result.get("eval_duration") or 0
+        eval_count = result.get("eval_count") or 0
+        prompt_eval_duration_ns = result.get("prompt_eval_duration") or 0
+        metrics_row = {
+            "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "model": self.args.model,
+            "stt_model": "Moonshine Small Streaming",
+            "tts_model": "Pocket TTS 4.0.1",
+            "transcript": text,
+            "reply": reply,
+            "stt_reported_ms": stt_latency_ms,
+            "llm_ttft_ms": round(timings["llm_ttft"] * 1000, 1) if timings["llm_ttft"] is not None else None,
+            "llm_first_sentence_ms": round(timings["llm_first_sentence"] * 1000, 1) if timings["llm_first_sentence"] is not None else None,
+            "first_audio_after_speech_end_ms": round((first_audio_at - speech_end_at) * 1000, 1) if first_audio_at else None,
+            "llm_total_ms": round((timings["llm_finished"] - turn_start) * 1000, 1) if timings["llm_finished"] else None,
+            "llm_eval_tokens": eval_count or None,
+            "llm_eval_ms": round(eval_duration_ns / 1_000_000, 1) if eval_duration_ns else None,
+            "llm_tokens_per_second": round(eval_count / (eval_duration_ns / 1_000_000_000), 2) if eval_count and eval_duration_ns else None,
+            "llm_prompt_eval_ms": round(prompt_eval_duration_ns / 1_000_000, 1) if prompt_eval_duration_ns else None,
+            "tts_audio_seconds": round(metrics["tts_samples"] / self.tts_rate, 2),
+            "full_turn_ms": round((end_at - speech_end_at) * 1000, 1),
+            "tts_chunks": metrics["tts_chunks"],
+            "audio_underflows": self.audio.output_underflows - underflows_before,
+            "audio_apm_errors": self.audio.apm_errors - apm_errors_before,
+            "mic_input_overflows": self.audio.input_overflows - input_overflows_before,
+            "interrupted": cancel.is_set(),
+            "llm_error": result.get("error"),
+            "tts_error": metrics.get("tts_error"),
+        }
+        self.append_result(metrics_row)
+
+        with self.state_lock:
+            self.active_busy = False
+            self.active_cancel = None
+            self.active_response = None
+
+        if result.get("error") and not cancel.is_set():
+            say_status(f"\n[LLM ERROR] {result['error']}")
+        if not cancel.is_set():
+            first_audio = metrics_row["first_audio_after_speech_end_ms"]
+            ttft = metrics_row["llm_ttft_ms"]
+            say_status(
+                f"\n[METRICS] first token={ttft} ms | first playback={first_audio} ms | "
+                f"audio underflows={metrics_row['audio_underflows']}"
+            )
+
+    @staticmethod
+    def append_result(row: dict[str, Any]) -> None:
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        path = RESULTS_DIR / "continuous_local_sessions.csv"
+        fields = list(row.keys())
+        exists = path.exists()
+        with path.open("a", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields)
+            if not exists:
+                writer.writeheader()
+            writer.writerow(row)
+
+    def run(self) -> int:
+        AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        self.transcriber.start()
+        self.mic_thread.start()
+        self.turn_thread.start()
+        self.audio.start()
+
+        print("\n" + "=" * 66)
+        print("JARVIS — CONTINUOUS LOCAL CONVERSATION")
+        print(f"Brain: {self.args.model} | Ears: Moonshine Small Streaming | Voice: Pocket TTS")
+        print("Noise suppression: ON" if not self.args.no_noise_suppression else "Noise suppression: OFF")
+        print("Echo cancellation: ON" if not self.args.no_aec else "Echo cancellation: OFF")
+        print("Automatic gain control: ON")
+        print(f"Barge-in VAD threshold: {self.args.interrupt_vad_threshold:.2f}")
+        print("Talk naturally. No Enter key between turns. Speak over JARVIS to interrupt.")
+        print("Say 'stop' to silence JARVIS, 'clear history' to reset, or 'quit' to exit.")
+        print("Headphones are still recommended for the cleanest full-duplex experience.")
+        print("=" * 66 + "\n")
+
+        try:
+            while not self.stop_event.wait(0.25):
+                pass
+        except KeyboardInterrupt:
+            say_status("\n[LAB] Stopping...")
+        finally:
+            self.stop_event.set()
+            self.interrupt_current_turn("shutdown")
+            try:
+                self.audio.close()
+            except Exception:
+                pass
+            self.mic_thread.join(timeout=2.0)
+            try:
+                self.transcriber.stop()
+            except Exception:
+                pass
+            try:
+                self.turn_thread.join(timeout=2.0)
+            except Exception:
+                pass
+            try:
+                self.transcriber.remove_all_listeners()
+            except Exception:
+                pass
+            close_transcriber = getattr(self.transcriber, "close", None)
+            if callable(close_transcriber):
+                try:
+                    close_transcriber()
+                except Exception:
+                    pass
+            say_status(f"\nMetrics saved to: {RESULTS_DIR / 'continuous_local_sessions.csv'}")
+        return 0
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Continuous local JARVIS voice conversation")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Ollama model name")
+    parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL)
+    parser.add_argument("--voice", default=DEFAULT_VOICE, help="Pocket TTS speaker WAV")
+    parser.add_argument("--num-ctx", type=int, default=2048)
+    parser.add_argument("--max-tokens", type=int, default=80)
+    parser.add_argument("--ollama-threads", type=int, default=3, help="CPU threads reserved for Ollama")
+    parser.add_argument("--interrupt-vad-threshold", type=float, default=0.55, help="Speech probability required to accept barge-in")
+    parser.add_argument("--input-device", type=int, default=None)
+    parser.add_argument("--output-device", type=int, default=None)
+    parser.add_argument("--no-aec", action="store_true", help="Disable acoustic echo cancellation")
+    parser.add_argument("--no-noise-suppression", action="store_true")
+    parser.add_argument("--list-devices", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.list_devices:
+        print(sd.query_devices())
+        return 0
+    try:
+        app = LocalConversation(args)
+        return app.run()
+    except Exception as exc:
+        print(f"\n[STARTUP ERROR] {exc}", flush=True)
+        print("Check the install command and confirm Ollama is running.", flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

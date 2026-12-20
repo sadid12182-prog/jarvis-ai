@@ -1,0 +1,17 @@
+turn,user_text,speech_to_first_partial_ms,speech_to_final_ms,llm_time_to_first_token_ms,llm_total_ms,llm_prompt_eval_ms,llm_generation_ms,llm_tokens_per_second,tts_first_chunk_ms,tts_compute_ms,tts_audio_seconds,tts_real_time_factor,final_to_first_playback_ms,speech_to_first_playback_ms,speech_to_playback_end_ms,playback_duration_ms,interrupted,audio_callback_overflows
+1,U,841.9,1448.0,,,,,,,0.0,0.0,,,,4493.2,,True,0
+2,D,2382.2,2993.2,,,,,,,0.0,0.0,,,,6826.2,,True,0
+3,WE NEED AT LEAST MINIMUM WORK OF ALL SO BUT,509.7,3821.0,,,,,,,0.0,0.0,,,,7252.3,,True,0
+4,VERY MUCH BETTER THAN OUR CURRENT SET UP,372.5,3457.4,,,,,,,0.0,0.0,,,,6727.8,,True,0
+5,WHEN I THOUGHT AT WHAT I FOR EH,956.6,2627.8,,,,,,,0.0,0.0,,,,4018.4,,True,0
+6,NOT OUT,0.0,1062.9,,,,,,,0.0,0.0,,,,3831.6,,True,0
+7,LO,870.3,1467.2,1648.5,,,,,,0.0,0.0,,,,3363.0,,True,0
+8,UIS,0.0,580.8,1730.3,9597.4,423.3,7855.3,4.2,7970.0,0.0,3.2,0.0,8028.5,8609.3,14050.2,5440.9,True,0
+9,SIR I REQUIRE CLARENCE,0.0,1594.7,1767.4,,,,,,0.0,0.0,,,,5122.0,,True,0
+10,AS I,652.7,1259.7,1555.6,6836.6,462.1,5270.0,3.61,5673.0,0.0,2.16,0.0,5742.3,7002.0,11438.9,4437.0,True,0
+11,STOOD BERG,0.0,1201.2,1388.3,10014.8,1286.3,8589.7,3.84,5098.8,10164.5,9.12,1.115,5132.0,6333.2,17597.0,11263.8,True,0
+12,ERIC PHILOSOPHY,0.0,1995.8,,,,,,,0.0,0.0,,,,3933.4,,True,0
+13,IS THIS RELATED TO THE,0.0,1611.4,1922.6,11893.6,622.6,9968.4,3.31,11579.4,0.0,5.28,0.0,11599.1,13210.4,18875.4,5665.0,True,0
+14,SIR I NEED A SPECIFIC CONTEXT DETERMINEMENT,0.0,3201.8,13284.5,17773.1,12980.2,4482.7,3.79,17594.5,5180.6,4.08,1.27,17634.2,20836.0,25900.2,5064.2,True,0
+15,SIR I UNDERSTAND,0.0,1895.6,6600.3,9939.7,6491.1,3338.1,3.89,9600.1,3033.3,3.52,0.862,9626.5,11522.2,14993.4,3471.3,True,0
+16,SIR,0.0,999.3,,,,,,,0.0,0.0,,,,2953.7,,True,0

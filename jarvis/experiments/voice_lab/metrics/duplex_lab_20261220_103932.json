@@ -1,0 +1,180 @@
+{
+  "session_id": "duplex_lab_20261220_103932",
+  "started_at": "2026-12-20T10:39:32+06:00",
+  "ended_at": "2026-12-20T10:42:25+06:00",
+  "duration_seconds": 173.17,
+  "model_configuration": {
+    "brain": "gemma4:e2b",
+    "brain_backend": "local Ollama HTTP API",
+    "stt": "Sherpa-ONNX streaming Zipformer EN 20M",
+    "stt_model_directory": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\models\\sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "stt_threads": 1,
+    "tts": "Pocket TTS",
+    "tts_language": "english_18m_2026-10",
+    "tts_voice": "michael",
+    "tts_threads": 2,
+    "endpoint_silence_seconds": 1.1,
+    "vad_rms_threshold": 0.008,
+    "barge_in_policy": "Only sustained 2+ word phrases or explicit stop/wait/cancel/pause commands interrupt active playback; speech during model preparation is queued and merged.",
+    "sample_rate_input": 16000,
+    "sample_rate_output": 24000
+  },
+  "audio_devices": {
+    "input_device_index": 1,
+    "input_device_name": "Microphone (AB13X USB Audio)",
+    "input_channels_opened": 1,
+    "input_channel_used": 1,
+    "input_sample_rate": 16000,
+    "output_device_index": 3,
+    "output_device_name": "Microsoft Sound Mapper - Output",
+    "output_sample_rate": 24000,
+    "output_channels": 1
+  },
+  "startup_measurements": {
+    "sherpa_load_seconds": 4.432,
+    "tts_load_seconds": 1.943,
+    "tts_warmup_seconds": 1.367,
+    "tts_warmup_audio_seconds": 0.88,
+    "ollama_warmup_seconds": 3.254,
+    "ollama_reported_model_load_seconds": 0.03
+  },
+  "session_totals": {
+    "turns_transcribed": 2,
+    "interrupted_turns": 1,
+    "brain_errors": 0,
+    "tts_errors": 0,
+    "input_callback_overflows": 0,
+    "input_callback_status_events": 2,
+    "input_audio_seconds": 62.6
+  },
+  "latency_summary": {
+    "STT first partial (ms)": {
+      "count": 2,
+      "mean": 556.15,
+      "median": 556.15,
+      "min": 545.3,
+      "max": 567.0
+    },
+    "STT final transcript (ms)": {
+      "count": 2,
+      "mean": 2171.25,
+      "median": 2171.25,
+      "min": 2142.6,
+      "max": 2199.9
+    },
+    "Gemma first token (ms)": {
+      "count": 2,
+      "mean": 1667.15,
+      "median": 1667.15,
+      "min": 1244.5,
+      "max": 2089.8
+    },
+    "Gemma total generation (ms)": {
+      "count": 2,
+      "mean": 7900.6,
+      "median": 7900.6,
+      "min": 6889.9,
+      "max": 8911.3
+    },
+    "Gemma generation speed (tokens/sec)": {
+      "count": 2,
+      "mean": 4.04,
+      "median": 4.04,
+      "min": 3.81,
+      "max": 4.26
+    },
+    "TTS first audio chunk (ms from TTS start)": {
+      "count": 2,
+      "mean": 2474.5,
+      "median": 2474.5,
+      "min": 1231.4,
+      "max": 3717.6
+    },
+    "TTS real-time factor (x)": {
+      "count": 2,
+      "mean": 1.62,
+      "median": 1.62,
+      "min": 0.76,
+      "max": 2.49
+    },
+    "Speech to first playback (ms)": {
+      "count": 2,
+      "mean": 9391.05,
+      "median": 9391.05,
+      "min": 6667.4,
+      "max": 12114.7
+    },
+    "Speech to playback end (ms)": {
+      "count": 2,
+      "mean": 24193.05,
+      "median": 24193.05,
+      "min": 21399.8,
+      "max": 26986.3
+    }
+  },
+  "errors": {
+    "brain": [],
+    "tts": []
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "user_text": "HAYS OUT OF THIS",
+      "user_voiced_seconds": 0.8,
+      "queued_before_brain_ms": 0.0,
+      "barge_in": false,
+      "speech_to_first_partial_ms": 545.3,
+      "speech_to_final_ms": 2142.6,
+      "llm_time_to_first_token_ms": 1244.5,
+      "llm_total_ms": 6889.9,
+      "llm_prompt_eval_ms": 887.1,
+      "llm_generation_ms": 5632.0,
+      "llm_tokens_per_second": 4.26,
+      "tts_first_chunk_ms": 1231.4,
+      "tts_compute_ms": 5955.9,
+      "tts_audio_seconds": 7.84,
+      "tts_real_time_factor": 0.76,
+      "final_to_first_playback_ms": 4524.8,
+      "speech_to_first_playback_ms": 6667.4,
+      "speech_to_playback_end_ms": 21399.8,
+      "playback_duration_ms": 14732.4,
+      "interrupted": true,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "Sir, I require a directive. Are you referring to a specific project, a situation, or something else entirely?",
+      "brain_error": "",
+      "tts_error": ""
+    },
+    {
+      "turn": 2,
+      "user_text": "HEY JABBIES",
+      "user_voiced_seconds": 0.7,
+      "queued_before_brain_ms": 0.0,
+      "barge_in": true,
+      "speech_to_first_partial_ms": 567.0,
+      "speech_to_final_ms": 2199.9,
+      "llm_time_to_first_token_ms": 2089.8,
+      "llm_total_ms": 8911.3,
+      "llm_prompt_eval_ms": 1780.4,
+      "llm_generation_ms": 6825.9,
+      "llm_tokens_per_second": 3.81,
+      "tts_first_chunk_ms": 3717.6,
+      "tts_compute_ms": 18307.0,
+      "tts_audio_seconds": 7.36,
+      "tts_real_time_factor": 2.487,
+      "final_to_first_playback_ms": 9914.7,
+      "speech_to_first_playback_ms": 12114.7,
+      "speech_to_playback_end_ms": 26986.3,
+      "playback_duration_ms": 14871.7,
+      "interrupted": false,
+      "audio_callback_overflows": 0,
+      "assistant_answer": "Sir, I am J.A.R.V.I.S. Is there something specific you require assistance with?",
+      "brain_error": "",
+      "tts_error": ""
+    }
+  ],
+  "files": {
+    "turn_csv": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_103932.csv",
+    "session_json": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_103932.json",
+    "readable_report": "C:\\Users\\User\\OneDrive\\Desktop\\Jarvis ai\\jarvis\\experiments\\voice_lab\\metrics\\duplex_lab_20261220_103932_report.txt"
+  }
+}

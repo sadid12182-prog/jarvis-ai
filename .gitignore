@@ -1,0 +1,17 @@
+﻿.env
+.env.*
+.env.local
+.venv/
+venv/
+.cache/
+__pycache__/
+out/
+*.safetensors
+*.onnx
+*.pt
+*.bin
+*.mp4
+*.mkv
+*.wav
+*.mp3
+*.log

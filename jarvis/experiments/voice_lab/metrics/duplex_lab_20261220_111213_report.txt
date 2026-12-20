@@ -1,0 +1,52 @@
+JARVIS LOCAL DUPLEX LAB — SESSION REPORT
+==========================================================
+Session: duplex_lab_20261220_111213
+Started: 2026-12-20T11:12:13+06:00
+Ended:   2026-12-20T11:13:04+06:00
+Duration: 51.4 seconds (0.9 minutes)
+
+LOCAL MODEL CONFIGURATION
+Brain: gemma4:e2b (Ollama, local)
+STT: Sherpa-ONNX streaming Zipformer EN 20M (local CPU)
+TTS: Pocket TTS / michael (local)
+Endpoint silence: 1.10 seconds
+VAD RMS threshold: 0.006
+Barge-in: deliberate phrases only; incoming speech during model preparation is queued/merged
+
+STARTUP TIMINGS
+sherpa load seconds: 5.128
+tts load seconds: 0.895
+tts warmup seconds: 0.793
+tts warmup audio seconds: 0.88
+ollama warmup seconds: 1.875
+ollama reported model load seconds: 0.022
+
+SESSION TOTALS
+Recognised turns: 1
+Interrupted turns: 1
+Gemma errors: 0
+TTS errors: 0
+Input overflows: 0
+Input audio captured: 26.6 seconds
+
+LATENCY SUMMARY (milliseconds unless stated)
+STT first partial (ms): mean 753.4, median 753.4, min 753.4, max 753.4 (n=1)
+STT final transcript (ms): mean 1927.7, median 1927.7, min 1927.7, max 1927.7 (n=1)
+Gemma first token (ms): mean 1099.4, median 1099.4, min 1099.4, max 1099.4 (n=1)
+Speech to playback end (ms): mean 6002.9, median 6002.9, min 6002.9, max 6002.9 (n=1)
+
+TURN-BY-TURN RESULTS
+==========================================================
+
+TURN 1 — Turn 1
+Interrupted: True | deliberate barge-in: False
+User voiced: 0.5 s | queued before brain: 0.0 ms
+STT first partial: 753.4 ms | final: 1927.7 ms
+Gemma first token: 1099.4 ms | total: None ms | speed: None tok/s
+TTS first chunk: None ms | compute: 0.0 ms | audio: 0.0 s | RTF: Nonex
+Speech to first playback: None ms
+Speech to playback end: 6002.9 ms
+Jarvis response: [hidden in voice-only mode]
+
+A note on interpretation: RTF below 1.0x means TTS generated faster than playback; RTF above 1.0x means generation was slower than real time.
+Interrupted turns may have incomplete generation/playback measurements.

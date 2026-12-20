@@ -1,0 +1,9 @@
+turn,user_text,speech_to_first_partial_ms,speech_to_final_ms,llm_time_to_first_token_ms,llm_total_ms,llm_prompt_eval_ms,llm_generation_ms,llm_tokens_per_second,tts_first_chunk_ms,tts_compute_ms,tts_audio_seconds,tts_real_time_factor,final_to_first_playback_ms,speech_to_first_playback_ms,speech_to_playback_end_ms,playback_duration_ms,interrupted,audio_callback_overflows
+1,O,530.8,1528.8,,,,,,,0.0,0.0,,,,24870.6,,True,0
+2,LIKE,0.0,370.3,1787.9,,,,,,0.0,0.0,,,,2662.0,,True,0
+3,IS NOT COMING INTO,1000.6,2262.0,,,,,,,0.0,0.0,,,,3575.1,,True,0
+4,MY,301.3,975.0,2753.6,9512.4,602.5,6771.4,4.14,7031.9,5877.8,5.04,1.166,7112.9,8087.9,14634.1,6546.1,True,0
+5,SISTER,0.0,898.3,1575.7,10892.4,1481.7,9314.3,3.65,6720.0,11254.5,9.68,1.163,6734.0,7632.3,19197.9,11565.6,True,0
+6,SOMETHING SPECIFIC INSIST,0.0,1998.0,1824.5,,,,,,0.0,0.0,,,,3941.6,,True,0
+7,THE SISTER ANSWERED,0.0,1592.0,,,,,,,0.0,0.0,,,,3259.4,,True,0
+8,THIS,894.9,1645.1,1847.3,9683.5,468.9,7833.2,3.96,9915.3,10801.1,8.24,1.311,10022.9,11668.0,20478.3,8810.3,False,0

@@ -1,0 +1,29 @@
+timestamp,model,turn,user_text,ollama_threads,tts_threads,num_ctx,enable_barge_in,endpoint_silence_ms,merge_pause_ms,first_token_ms,prompt_eval_ms,load_ms,eval_tokens,tokens_per_s,first_clause_ms,tts_first_chunk_ms,tts_rtf,first_playback_ms,total_from_end_of_speech_ms,underruns,reply
+2026-12-20T07:53:15,gemma4:e2b,1,o,4,2,384,False,300,120,817,773,24,8,6.8,1259,779,1.32,2226,2646,2,How can I help you today?
+2026-12-20T07:57:24,qwen-jarvis,1,o,3,2,384,False,300,120,4084,4059,15,11,3.1,4832,574,1.71,5839,6259,2,Hello there! How can I help you today?
+2026-12-20T08:01:11,qwen-jarvis,2,p,3,2,384,False,300,120,3409,3286,40,25,2.5,4557,1000,1.91,5989,6409,10,P sounds like a vowel when it starts with an 'a'. Would you like to say more or try another letter?
+2026-12-20T08:01:32,qwen-jarvis,3,h,3,2,384,False,300,120,4471,4404,36,24,2.6,5971,927,1.86,7581,8001,12,"That's the sound of breathing. Do you want me to read something else, maybe about how words are made?"
+2026-12-20T08:03:52,qwen-jarvis,1,ul,4,2,384,False,300,120,4150,4052,62,25,3.6,5018,1276,1.64,6665,7085,7,I am ready to help you with anything you need right now. Just let me know what task we should tackle today.
+2026-12-20T08:04:20,qwen-jarvis,2,aries,4,2,384,False,300,120,3276,3220,40,29,3.7,4444,1073,1.49,6085,6505,8,"Aries is the first sign of the zodiac and represents energy, courage, and leadership. Would you like more information about this sign?"
+2026-12-20T08:05:16,qwen-jarvis,3,is not,4,2,384,False,300,120,3778,3701,59,28,3.7,4862,802,1.5,6112,6532,7,That statement doesn't make sense to me; could you please clarify what you are asking or tell me a bit more about your question?
+2026-12-20T08:05:35,qwen-jarvis,4,command,4,2,384,False,300,120,8976,8886,35,13,3.9,9932,1029,1.76,11636,12056,4,I understand. What would you like me to do next?
+2026-12-20T08:06:01,qwen-jarvis,5,or something,4,2,384,False,300,120,7989,7903,27,19,3.4,8828,799,1.24,9995,10415,3,"Just say it out loud, and I'll listen carefully for what comes after ""something."""
+2026-12-20T08:06:17,qwen-jarvis,6,like us,4,2,384,False,300,120,7244,7145,40,15,4.0,8339,883,1.48,9906,10326,3,That sounds nice; tell me more about how we can work together.
+2026-12-20T08:10:20,gemma4:e2b,22,jem for,3,2,384,True,300,120,,,,,,,,,,,0,
+2026-12-20T08:11:16,gemma4:e2b,50,but,3,2,384,True,300,120,,,,,,,,,,,0,
+2026-12-20T08:12:40,gemma4:e2b,82,man,3,2,384,True,300,120,4652,1140,45,10,4.3,5265,1241,1.74,7565,7985,1,Please tell me what you are referring to.
+2026-12-20T08:12:47,gemma4:e2b,83,referring,3,2,384,True,300,120,941,875,39,7,4.0,2113,673,1.25,3040,3460,0,What are you referring to?
+2026-12-20T08:12:58,gemma4:e2b,84,two,3,2,384,True,300,120,1370,1333,16,19,4.0,2418,829,1.53,4049,4469,3,You asked for two. Is there something specific you need me to do with two things?
+2026-12-20T08:13:08,gemma4:e2b,85,er,3,2,384,True,300,120,1313,1276,17,7,3.2,2915,670,1.69,3859,4279,3,Please say what you need.
+2026-12-20T08:31:25,gemma4:e2b,1,o,4,2,384,False,300,120,863,793,58,8,6.4,1278,914,1.01,2511,2931,0,How can I help you today?
+2026-12-20T08:31:49,gemma4:e2b,2,hallo,4,2,384,False,300,120,576,548,18,10,8.5,963,447,0.79,1633,2053,1,Hello. I am ready to assist you.
+2026-12-20T08:32:02,gemma4:e2b,3,and he hear me,4,2,384,False,300,120,674,644,16,16,6.6,1506,735,0.88,2854,3274,1,"Yes, I hear you clearly. What would you like to talk about?"
+2026-12-20T08:32:13,gemma4:e2b,4,what is your name,4,2,384,False,300,120,988,954,19,12,10.2,1394,682,0.78,2382,2802,0,My name is Jarvis. I am a voice assistant.
+2026-12-20T08:32:29,gemma4:e2b,5,some thing about yourself,4,2,384,False,300,120,965,945,11,17,7.6,1327,783,0.82,2525,2945,2,I am a large language model. I can process information and answer your questions.
+2026-12-20T08:32:39,gemma4:e2b,6,tell me,4,2,384,False,300,120,1062,988,58,10,6.3,1836,705,0.78,2795,3215,0,What would you like me to tell you?
+2026-12-20T08:32:54,gemma4:e2b,7,about yourself,4,2,384,False,300,120,1116,1082,17,16,5.0,2068,1850,0.85,4299,4719,0,I am an artificial intelligence. I am here to assist you with information.
+2026-12-20T08:33:03,gemma4:e2b,8,tell me,4,2,384,False,300,120,1074,1038,22,6,3.5,2396,544,0.94,3121,3541,0,Please ask your question.
+2026-12-20T08:33:11,gemma4:e2b,9,about,4,2,384,False,300,120,1068,1032,20,8,5.3,2069,745,1.09,3051,3471,0,What topic are you interested in?
+2026-12-20T08:33:25,gemma4:e2b,10,lang about you,4,2,384,False,300,120,880,850,16,17,5.1,1821,921,0.81,3462,3882,1,I am a voice assistant. I can answer questions and perform tasks for you.
+2026-12-20T08:39:39,gemma4:e2b,1,u,3,2,384,True,600,450,992,941,38,8,5.3,1972,775,0.9,2899,3949,0,How can I help you today?
+2026-12-20T08:39:49,gemma4:e2b,3,how you jervis,3,2,384,True,600,450,713,686,14,13,9.0,1655,451,0.74,2378,3428,0,I am functioning well. I am ready to assist you.
