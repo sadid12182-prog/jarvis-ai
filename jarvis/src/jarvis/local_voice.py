@@ -1,7 +1,7 @@
 """Standalone, fully-local duplex voice lab for JARVIS.
 
 No LiveKit, cloud STT/TTS, or remote model API is used.  Audio is captured and
-played with sounddevice; Sherpa-ONNX performs streaming STT; Ollama streams the
+played with sounddevice; Moonshine or Sherpa performs streaming STT; Ollama streams the
 local LLM; Pocket TTS generates local speech.
 
 Run from the project root:
@@ -20,6 +20,7 @@ import statistics
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -59,6 +60,15 @@ def _console_print(*args: Any, **kwargs: Any) -> None:
             "[TTS ERROR]",
             "[METRICS CSV ERROR]",
             "[STARTUP ERROR]",
+            "[STT partial]",
+            "[STT FINAL",
+            "[STT FILTER]",
+            "[STT ERROR]",
+            "[AUDIO DIAGNOSTICS]",
+            "[TURN QUEUED]",
+            "[TURN QUEUE RELEASED]",
+            "[BARGE-IN]",
+            "[BARGE-IN FILTER]",
         )
         if not any(item in message for item in allowed):
             return
@@ -119,7 +129,7 @@ class DuplexLab:
 
         self.input_queue: queue.Queue[tuple[np.ndarray, float]] = queue.Queue(maxsize=80)
         self.tts_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
-        self.play_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
+        self.play_queue: queue.Queue[tuple[int, np.ndarray | None]] = queue.Queue()
         self.stop_event = threading.Event()
         self.state_lock = threading.RLock()
         self.history_lock = threading.Lock()
@@ -148,6 +158,23 @@ class DuplexLab:
         self.latest_mic_rms = 0.0
         self.latest_mic_peak = 0.0
         self.noise_suppressor = None
+        self.audio_processor = None
+        self.assistant_audio_active = False
+
+        # Speaker reference FIFO for acoustic echo cancellation.
+        self.aec_reference_lock = threading.Lock()
+        self.aec_reference_chunks = deque()
+        self.aec_reference_offset = 0
+        self.aec_reference_samples = 0
+        self.aec_reference_underrun_samples = 0
+        self.aec_errors = 0
+
+        # Playback reliability diagnostics.
+        self.output_underflow_count = 0
+        self.output_callback_status_count = 0
+        self.output_queue_gap_callbacks = 0
+        self.output_silence_frames = 0
+
         self.total_input_frames = 0
         self.device_snapshot: dict[str, Any] = {}
         self.startup_metrics: dict[str, Any] = {}
@@ -181,42 +208,85 @@ class DuplexLab:
         return round(max(0.0, later - earlier) * 1000.0, 1)
 
     def load_models(self) -> None:
-        _console_print("\n[1/4] Loading local Sherpa-ONNX streaming STT...", flush=True)
-        started = time.perf_counter()
-        if not self.stt_model_dir.is_dir():
-            raise FileNotFoundError(f"Sherpa model directory not found: {self.stt_model_dir}")
-        import sherpa_onnx
+        self.stt_engine = os.getenv(
+            "JARVIS_STT_ENGINE", "moonshine"
+        ).strip().lower()
 
-        def choose(pattern: str, exclude_int8: bool = False) -> str:
-            files = sorted(self.stt_model_dir.glob(pattern))
-            if exclude_int8:
-                fp = [p for p in files if "int8" not in p.name]
-                files = fp or files
-            else:
-                int8 = [p for p in files if "int8" in p.name]
-                files = int8 or files
-            if not files:
-                raise FileNotFoundError(f"No {pattern} found under {self.stt_model_dir}")
-            return str(files[0])
+        self.assistant_audio_active = False
+        self.moonshine_transcriber = None
 
-        self.recognizer = sherpa_onnx.OnlineRecognizer.from_transducer(
-            tokens=str(self.stt_model_dir / "tokens.txt"),
-            encoder=choose("encoder*.onnx"),
-            decoder=choose("decoder*.onnx", exclude_int8=True),
-            joiner=choose("joiner*.onnx"),
-            num_threads=self.stt_threads,
-            sample_rate=SAMPLE_RATE,
-            feature_dim=80,
-            decoding_method="greedy_search",
-            provider="cpu",
-            enable_endpoint_detection=True,
-            rule1_min_trailing_silence=2.0,
-            rule2_min_trailing_silence=self.stt_endpoint_silence,
-            rule3_min_utterance_length=20.0,
-        )
-        sherpa_load_s = time.perf_counter() - started
-        self.startup_metrics["sherpa_load_seconds"] = round(sherpa_load_s, 3)
-        _console_print(f"  Sherpa ready in {sherpa_load_s:.2f}s", flush=True)
+        if self.stt_engine == "moonshine":
+            from moonshine_voice import (
+                Transcriber,
+                ModelArch,
+                get_model_for_language,
+            )
+
+            _console_print(
+                "\\n[1/4] Loading Moonshine Small Streaming STT...",
+                flush=True,
+            )
+            started = time.perf_counter()
+
+            model_path, model_arch = get_model_for_language(
+                "en", ModelArch.SMALL_STREAMING
+            )
+
+            self.moonshine_transcriber = Transcriber(
+                model_path,
+                model_arch,
+                update_interval=0.35,
+            )
+
+            load_s = time.perf_counter() - started
+            self.startup_metrics["moonshine_load_seconds"] = round(load_s, 3)
+            _console_print(
+                f"  Moonshine Small ready in {load_s:.2f}s",
+                flush=True,
+            )
+
+        elif self.stt_engine == "sherpa":
+            _console_print("\n[1/4] Loading local Sherpa-ONNX streaming STT...", flush=True)
+            started = time.perf_counter()
+            if not self.stt_model_dir.is_dir():
+                raise FileNotFoundError(f"Sherpa model directory not found: {self.stt_model_dir}")
+            import sherpa_onnx
+
+            def choose(pattern: str, exclude_int8: bool = False) -> str:
+                files = sorted(self.stt_model_dir.glob(pattern))
+                if exclude_int8:
+                    fp = [p for p in files if "int8" not in p.name]
+                    files = fp or files
+                else:
+                    int8 = [p for p in files if "int8" in p.name]
+                    files = int8 or files
+                if not files:
+                    raise FileNotFoundError(f"No {pattern} found under {self.stt_model_dir}")
+                return str(files[0])
+
+            self.recognizer = sherpa_onnx.OnlineRecognizer.from_transducer(
+                tokens=str(self.stt_model_dir / "tokens.txt"),
+                encoder=choose("encoder*.onnx"),
+                decoder=choose("decoder*.onnx", exclude_int8=True),
+                joiner=choose("joiner*.onnx"),
+                num_threads=self.stt_threads,
+                sample_rate=SAMPLE_RATE,
+                feature_dim=80,
+                decoding_method="greedy_search",
+                provider="cpu",
+                enable_endpoint_detection=True,
+                rule1_min_trailing_silence=2.0,
+                rule2_min_trailing_silence=self.stt_endpoint_silence,
+                rule3_min_utterance_length=20.0,
+            )
+            sherpa_load_s = time.perf_counter() - started
+            self.startup_metrics["sherpa_load_seconds"] = round(sherpa_load_s, 3)
+            _console_print(f"  Sherpa ready in {sherpa_load_s:.2f}s", flush=True)
+
+        else:
+            raise ValueError(
+                f"Unsupported JARVIS_STT_ENGINE: {self.stt_engine}"
+            )
 
         _console_print("\n[2/4] Loading local Pocket TTS...", flush=True)
         import torch
@@ -276,17 +346,86 @@ class DuplexLab:
             chunk = chunk.detach().cpu().numpy()
         return np.asarray(chunk, dtype=np.float32).reshape(-1)
 
+
+    def _push_aec_reference(self, playback: np.ndarray) -> None:
+        audio = np.asarray(playback, dtype=np.float32).reshape(-1)
+        if audio.size == 0:
+            return
+
+        # 24 kHz -> 16 kHz. The 960-sample output block
+        # produces exactly 640 reference samples.
+        output_count = (audio.size * 2) // 3
+        positions = np.arange(output_count, dtype=np.float32) * 1.5
+        reference = np.interp(
+            positions,
+            np.arange(audio.size, dtype=np.float32),
+            audio,
+        ).astype(np.float32, copy=False)
+
+        with self.aec_reference_lock:
+            self.aec_reference_chunks.append(reference)
+            self.aec_reference_samples += reference.size
+
+            # Bound memory if the microphone temporarily stops consuming.
+            while (
+                self.aec_reference_samples > SAMPLE_RATE * 2
+                and self.aec_reference_chunks
+            ):
+                dropped = self.aec_reference_chunks.popleft()
+                self.aec_reference_samples -= dropped.size
+                self.aec_reference_offset = 0
+
+    def _take_aec_reference(self, count: int) -> np.ndarray:
+        reference = np.zeros(count, dtype=np.float32)
+        written = 0
+
+        with self.aec_reference_lock:
+            while written < count and self.aec_reference_chunks:
+                chunk = self.aec_reference_chunks[0]
+                available = chunk.size - self.aec_reference_offset
+                take = min(count - written, available)
+
+                reference[written:written + take] = chunk[
+                    self.aec_reference_offset:
+                    self.aec_reference_offset + take
+                ]
+
+                written += take
+                self.aec_reference_offset += take
+
+                if self.aec_reference_offset >= chunk.size:
+                    self.aec_reference_chunks.popleft()
+                    self.aec_reference_samples -= chunk.size
+                    self.aec_reference_offset = 0
+
+            if written < count:
+                self.aec_reference_underrun_samples += count - written
+
+        return reference
+
     def _audio_input_callback(self, indata: np.ndarray, frames: int, time_info: Any, status: Any) -> None:
         captured_at = time.perf_counter()
         if status:
             self.callback_status_count += 1
+        # Always keep the microphone live.
         if self.input_channel < indata.shape[1]:
-            mono = indata[:, self.input_channel].astype(np.float32, copy=True)
+            mono = indata[:, self.input_channel].astype(
+                np.float32, copy=True
+            )
         else:
             mono = indata.mean(axis=1, dtype=np.float32)
 
-        # Suppress background noise before STT and speech detection.
-        if self.noise_suppressor is not None and mono.size:
+        if self.audio_processor is not None and mono.size:
+            far_reference = self._take_aec_reference(mono.size)
+            try:
+                mono = self.audio_processor.process(
+                    mono.astype(np.float32, copy=False),
+                    far_reference,
+                )
+            except Exception:
+                # Never crash the PortAudio callback because of AEC.
+                self.aec_errors += 1
+        elif self.noise_suppressor is not None and mono.size:
             mono = self.noise_suppressor.process(
                 mono.astype(np.float32, copy=False)
             )
@@ -303,6 +442,11 @@ class DuplexLab:
 
     def _audio_output_callback(self, outdata: np.ndarray, frames: int, time_info: Any, status: Any) -> None:
         outdata.fill(0)
+
+        if status:
+            self.output_callback_status_count += 1
+            if getattr(status, "output_underflow", False):
+                self.output_underflow_count += 1
         written = 0
         while written < frames:
             if self.audio_output_current is None:
@@ -311,6 +455,7 @@ class DuplexLab:
                 except queue.Empty:
                     break
                 if item is None:  # end-of-playback marker
+                    self.assistant_audio_active = False
                     with self.state_lock:
                         turn = self.active_turn
                         if turn is not None and turn.number == int(turn_id):
@@ -324,6 +469,7 @@ class DuplexLab:
                         turn.metrics["first_playback"] = time.perf_counter()
                 if not valid:
                     continue
+                self.assistant_audio_active = True
                 self.audio_output_current = (turn_id, item)
                 self.audio_output_offset = 0
 
@@ -332,6 +478,7 @@ class DuplexLab:
                 turn = self.active_turn
                 valid = turn is not None and turn.number == int(turn_id) and not turn.cancel.is_set()
             if not valid:
+                self.assistant_audio_active = False
                 self.audio_output_current = None
                 self.audio_output_offset = 0
                 continue
@@ -348,17 +495,36 @@ class DuplexLab:
                 self.audio_output_current = None
                 self.audio_output_offset = 0
 
+        # Track gaps between Pocket TTS audio chunks.
+        if written < frames and self.assistant_audio_active:
+            self.output_queue_gap_callbacks += 1
+            self.output_silence_frames += frames - written
+
+        # Reference the actual rendered speaker signal for AEC.
+        self._push_aec_reference(outdata[:, 0])
+
+
     def start_audio(self) -> None:
         _console_print("\n[4/4] Opening full-duplex microphone + speaker streams...", flush=True)
-        from pywebrtc_audio import NoiseSuppressor
+        from pywebrtc_audio import AudioProcessor
+
         ns_level = int(os.getenv("JARVIS_LAB_NS_LEVEL", "2"))
-        self.noise_suppressor = NoiseSuppressor(
+        aec_delay_ms = int(os.getenv("JARVIS_LAB_AEC_DELAY_MS", "40"))
+
+        self.audio_processor = AudioProcessor(
             sample_rate=SAMPLE_RATE,
             num_channels=1,
-            level=ns_level,
+            echo_cancellation=True,
+            noise_suppression=True,
+            high_pass_filter=True,
+            ns_level=ns_level,
+            stream_delay_ms=aec_delay_ms,
         )
+        self.noise_suppressor = None
+
         _console_print(
-            f"  Local WebRTC noise suppression enabled: level {ns_level}/3",
+            f"  WebRTC echo cancellation + noise suppression enabled "
+            f"(NS level {ns_level}/3, AEC delay {aec_delay_ms} ms)",
             flush=True,
         )
         in_info = sd.query_devices(self.input_device)
@@ -393,9 +559,18 @@ class DuplexLab:
             blocksize=FRAME_SAMPLES,
             callback=self._audio_input_callback,
         )
-        self.output_stream = None
+        self.output_stream = sd.OutputStream(
+            device=self.output_device,
+            samplerate=TTS_SAMPLE_RATE,
+            channels=1,
+            dtype="float32",
+            blocksize=960,
+            callback=self._audio_output_callback,
+        )
+        self.output_stream.start()
         self.input_stream.start()
-        _console_print("  Both streams are running. Microphone stays open during speech playback.", flush=True)
+        _console_print("  Microphone and continuous speaker streams are running.", flush=True)
+
 
     def _log_partial(self, text: str, when: float, speech_start: float | None) -> None:
         with self.state_lock:
@@ -406,22 +581,20 @@ class DuplexLab:
 
     @staticmethod
     def _is_valid_barge_in(text: str, voiced_seconds: float) -> bool:
-        """Only deliberate Jarvis commands interrupt active speech."""
-        normalized = re.sub(r"\s+", " ", text.lower()).strip(" .,!?")
-        if voiced_seconds < 0.20:
+        """Require meaningful recognized speech before interrupting."""
+        normalized = re.sub(r"\\s+", " ", text.lower()).strip(" .,!?")
+        words = re.findall(r"[a-z0-9']+", normalized)
+
+        if voiced_seconds < 0.30:
             return False
 
-        direct_commands = {
-            "stop", "wait", "cancel", "pause", "enough", "be quiet",
-        }
+        direct_commands = {"stop", "wait", "cancel", "pause", "enough"}
         if normalized in direct_commands:
             return True
 
-        # Wake-word-prefixed phrases are also allowed to interrupt.
-        return (
-            normalized.startswith("jarvis ")
-            or normalized.startswith("hey jarvis ")
-        ) and len(normalized.split()) >= 2 and voiced_seconds >= 0.30
+        # Ordinary interruptions need at least two recognized words.
+        return len(words) >= 2 and sum(map(len, words)) >= 6
+
     def _launch_turn(self, turn: Turn) -> None:
         _console_print(f"\n\n[STT FINAL | turn {turn.number}] {turn.text}", flush=True)
         reporter = threading.Thread(
@@ -578,6 +751,7 @@ class DuplexLab:
         self._launch_turn(next_turn)
 
     def _clear_playback_queue(self) -> None:
+        self.assistant_audio_active = False
         while True:
             try:
                 self.play_queue.get_nowait()
@@ -611,7 +785,7 @@ class DuplexLab:
         return ready, rest
 
     def _run_brain(self, turn: Turn) -> None:
-        """Generate one complete Gemma answer, then hand it to TTS once."""
+        """Stream completed response phrases to local TTS while Gemma generates."""
         assert self.ollama_client is not None
 
         brain_start = time.perf_counter()
@@ -621,7 +795,6 @@ class DuplexLab:
             messages = [{"role": "system", "content": str(JARVIS_PROMPT)}]
             messages.extend(self.history[-16:])
             messages.append({"role": "user", "content": turn.text})
-            self.history.append({"role": "user", "content": turn.text})
 
         payload = {
             "model": self.model_name,
@@ -637,6 +810,7 @@ class DuplexLab:
         }
 
         answer_parts: list[str] = []
+        speech_buffer = ""
         stats: dict[str, Any] = {}
         first_token_at = None
 
@@ -662,8 +836,16 @@ class DuplexLab:
                             first_token_at = time.perf_counter()
                             turn.metrics["llm_first_token"] = first_token_at
 
-                        # Collect text only. Do not send tiny fragments to TTS.
                         answer_parts.append(content)
+                        speech_buffer += content
+
+                        # Release complete phrases without waiting for
+                        # Gemma to finish generating the entire answer.
+                        ready, speech_buffer = self._sentence_chunks(speech_buffer)
+
+                        for phrase in ready:
+                            if phrase and not turn.cancel.is_set():
+                                self.tts_queue.put(("text", (turn, phrase)))
 
                     if event.get("done"):
                         stats = event
@@ -674,20 +856,34 @@ class DuplexLab:
             if not turn.cancel.is_set() and not self.stop_event.is_set():
                 if not answer:
                     answer = "I'm here, Sir. Please say that again."
+                    self.tts_queue.put(("text", (turn, answer)))
+                else:
+                    # Flush the final phrase, even when it has no punctuation.
+                    ready, speech_buffer = self._sentence_chunks(
+                        speech_buffer, final=True
+                    )
+                    for phrase in ready:
+                        if phrase:
+                            self.tts_queue.put(("text", (turn, phrase)))
 
-                with self.history_lock:
-                    self.history.append({
-                        "role": "assistant",
-                        "content": answer,
-                    })
-                    self.history = self.history[-18:]
+                # Commit the exchange only if this is still the active turn.
+                # Interrupted questions must not pollute future context.
+                with self.state_lock:
+                    if (
+                        self.active_turn is turn
+                        and not turn.cancel.is_set()
+                        and not self.stop_event.is_set()
+                    ):
+                        with self.history_lock:
+                            self.history.extend([
+                                {"role": "user", "content": turn.text},
+                                {"role": "assistant", "content": answer},
+                            ])
+                            self.history = self.history[-18:]
 
                 turn.metrics["answer"] = answer
                 turn.metrics["brain_end"] = time.perf_counter()
                 turn.metrics["ollama_stats"] = stats
-
-                # Exactly one text job for exactly one complete response.
-                self.tts_queue.put(("text", (turn, answer)))
 
         except Exception as exc:
             turn.metrics["brain_error"] = repr(exc)
@@ -703,12 +899,11 @@ class DuplexLab:
                 "answer",
                 "".join(answer_parts).strip(),
             )
-            # FIFO queue: TTS finishes the complete response before this marker.
+            # FIFO ordering ensures the end marker follows every TTS job.
             self.tts_queue.put(("end", turn))
-    def _tts_worker(self) -> None:
-        """Buffer one complete local TTS response, then play it directly."""
-        buffers: dict[int, list[np.ndarray]] = {}
 
+    def _tts_worker(self) -> None:
+        """Synthesize text and feed audio chunks directly to the speaker queue."""
         while not self.stop_event.is_set():
             try:
                 kind, payload = self.tts_queue.get(timeout=0.2)
@@ -722,7 +917,6 @@ class DuplexLab:
 
                 started = time.perf_counter()
                 turn.metrics.setdefault("tts_start", started)
-                parts = buffers.setdefault(turn.number, [])
 
                 try:
                     for chunk in self.tts_model.generate_audio_stream(
@@ -735,16 +929,19 @@ class DuplexLab:
                         if turn.cancel.is_set() or self.stop_event.is_set():
                             break
 
-                        samples = self._to_numpy(chunk)
+                        samples = self._to_numpy(chunk).reshape(-1)
                         if samples.size == 0:
                             continue
 
-                        turn.metrics.setdefault("tts_first_chunk", time.perf_counter())
+                        turn.metrics.setdefault(
+                            "tts_first_chunk", time.perf_counter()
+                        )
                         turn.metrics["tts_audio_seconds"] = (
                             turn.metrics.get("tts_audio_seconds", 0.0)
                             + samples.size / TTS_SAMPLE_RATE
                         )
-                        parts.append(samples.copy())
+
+                        self.play_queue.put((turn.number, samples.copy()))
 
                 except Exception as exc:
                     turn.metrics["tts_error"] = repr(exc)
@@ -757,66 +954,12 @@ class DuplexLab:
 
             elif kind == "end":
                 turn = payload
-                parts = buffers.pop(turn.number, [])
 
                 if turn.cancel.is_set() or self.stop_event.is_set():
                     continue
 
-                if not parts:
-                    turn.metrics["playback_end"] = time.perf_counter()
-                    turn.finished.set()
-                    continue
+                self.play_queue.put((turn.number, None))
 
-                audio = np.concatenate(parts).astype(np.float32, copy=False)
-
-                with self.state_lock:
-                    can_play = (
-                        self.active_turn is turn
-                        and not turn.cancel.is_set()
-                    )
-
-                if not can_play:
-                    continue
-
-                try:
-                    playback = sd.OutputStream(
-                        device=self.output_device,
-                        samplerate=TTS_SAMPLE_RATE,
-                        channels=1,
-                        dtype="float32",
-                        blocksize=1024,
-                        latency="high",
-                    )
-                    self.playback_stream = playback
-
-                    try:
-                        playback.start()
-                        turn.metrics["first_playback"] = time.perf_counter()
-
-                        for offset in range(0, audio.size, 1024):
-                            if turn.cancel.is_set() or self.stop_event.is_set():
-                                playback.abort()
-                                break
-
-                            block = audio[offset:offset + 1024].reshape(-1, 1)
-                            playback.write(block)
-
-                        if not turn.cancel.is_set() and playback.active:
-                            playback.stop()
-                    finally:
-                        try:
-                            playback.close()
-                        finally:
-                            self.playback_stream = None
-
-                except Exception as exc:
-                    turn.metrics["tts_error"] = (
-                        f"Direct audio playback failed: {exc!r}"
-                    )
-
-                finally:
-                    turn.metrics["playback_end"] = time.perf_counter()
-                    turn.finished.set()
     def _report_when_done(self, turn: Turn) -> None:
         turn.finished.wait(timeout=240)
         m = turn.metrics
@@ -1105,7 +1248,7 @@ class DuplexLab:
         _console_print(f"  Full session JSON: {self.json_path}", flush=True)
         _console_print(f"  Readable report  : {self.report_path}", flush=True)
 
-    def _stt_worker(self) -> None:
+    def _stt_worker_sherpa(self) -> None:
         recognizer = self.recognizer
         stream = recognizer.create_stream()
         last_text = ""
@@ -1150,12 +1293,198 @@ class DuplexLab:
                 voice_frames = 0
                 voiced_frames_total = 0
 
+
+
+    def _interrupt_active_turn_for_speech(self) -> bool:
+        now = time.perf_counter()
+
+        with self.state_lock:
+            turn = self.active_turn
+
+            if (
+                turn is None
+                or turn.finished.is_set()
+                or turn.cancel.is_set()
+            ):
+                return False
+
+            # Never interrupt while Gemma is merely preparing an answer.
+            if (
+                not self.assistant_audio_active
+                or "first_playback" not in turn.metrics
+                or "playback_end" in turn.metrics
+            ):
+                return False
+
+            turn.cancel.set()
+            turn.metrics["interrupted"] = True
+            turn.metrics["barge_in"] = True
+            turn.metrics["barge_in_reason"] = "voice_activity"
+            turn.metrics["barge_in_at"] = now
+
+            if "first_playback" in turn.metrics:
+                turn.metrics.setdefault("playback_end", now)
+
+            # A new interruption supersedes queued speech fragments.
+            self.pending_user_turn = None
+            turn.finished.set()
+
+        self._clear_playback_queue()
+
+        _console_print(
+            f"[BARGE-IN] Voice detected. Cancelling turn {turn.number}.",
+            flush=True,
+        )
+        return True
+
+    def _stt_worker_moonshine(self) -> None:
+        transcriber = self.moonshine_transcriber
+        from moonshine_voice import TranscriptEventListener
+        if transcriber is None:
+            raise RuntimeError("Moonshine was not initialized.")
+
+        state_lock = threading.RLock()
+        state = {
+            "speech_start": None,
+            "first_partial": None,
+            "voiced_samples": 0,
+        }
+
+        class Listener(TranscriptEventListener):
+            def on_line_started(listener_self, event):
+                pass
+
+            def on_line_text_changed(listener_self, event):
+                text = str(getattr(event, "text", "") or "").strip()
+                line = getattr(event, "line", None)
+                if not text and line is not None:
+                    text = str(getattr(line, "text", "") or "").strip()
+                if not text:
+                    return
+
+                now = time.perf_counter()
+
+                with state_lock:
+                    if state["speech_start"] is None:
+                        state["speech_start"] = now
+                    if state["first_partial"] is None:
+                        state["first_partial"] = now
+
+                    speech_start = state["speech_start"]
+
+                self._log_partial(text, now, speech_start)
+
+                with state_lock:
+                    voiced_seconds = (
+                        state["voiced_samples"] / SAMPLE_RATE
+                    )
+
+                if self._is_valid_barge_in(text, voiced_seconds):
+                    self._interrupt_active_turn_for_speech()
+
+            def on_line_completed(listener_self, event):
+                line = getattr(event, "line", None)
+                text = str(
+                    getattr(event, "text", "")
+                    or (
+                        getattr(line, "text", "")
+                        if line is not None else ""
+                    )
+                    or ""
+                ).strip()
+
+                with state_lock:
+                    speech_start = state["speech_start"]
+                    first_partial = state["first_partial"]
+                    voiced_seconds = (
+                        state["voiced_samples"] / SAMPLE_RATE
+                    )
+
+                    state["speech_start"] = None
+                    state["first_partial"] = None
+                    state["voiced_samples"] = 0
+
+                if text:
+                    self._handle_final(
+                        text,
+                        speech_start,
+                        first_partial,
+                        voiced_seconds,
+                    )
+
+            def on_error(listener_self, event):
+                _console_print(
+                    f"[STT ERROR] Moonshine: {event}",
+                    flush=True,
+                )
+
+        listener = Listener()
+        transcriber.add_listener(listener)
+        transcriber.start()
+
+        _console_print(
+            "[MOONSHINE] Small Streaming listener started.",
+            flush=True,
+        )
+
+        try:
+            while not self.stop_event.is_set():
+                try:
+                    samples, captured_at = self.input_queue.get(
+                        timeout=0.15
+                    )
+                except queue.Empty:
+                    continue
+
+                if not samples.size:
+                    continue
+
+                samples = np.asarray(samples, dtype=np.float32)
+                rms = float(
+                    np.sqrt(np.mean(np.square(samples, dtype=np.float64)))
+                )
+
+                if rms >= self.vad_rms:
+                    with state_lock:
+                        if state["speech_start"] is None:
+                            state["speech_start"] = captured_at
+                        state["voiced_samples"] += int(samples.size)
+
+                # RMS only tracks voiced duration. It cannot cancel a turn.
+                transcriber.add_audio(
+                    samples.tolist(),
+                    sample_rate=SAMPLE_RATE,
+                )
+
+        finally:
+            try:
+                transcriber.stop()
+            finally:
+                transcriber.close()
+
+    def _stt_worker(self) -> None:
+        if self.stt_engine == "moonshine":
+            self._stt_worker_moonshine()
+        else:
+            self._stt_worker_sherpa()
+
     def run(self) -> None:
         _console_print("\n" + "=" * 72)
         _console_print("JARVIS LOCAL DUPLEX LAB â€” NO LIVEKIT / NO CLOUD SPEECH SERVICES")
-        _console_print(f"Brain: {self.model_name} | STT: Sherpa Zipformer 20M | TTS: Pocket TTS / {self.tts_voice}")
-        _console_print("Ctrl+C to stop. Speak naturally. Wear headphones to prevent speaker echo.")
-        _console_print(f"Endpoint silence: {self.stt_endpoint_silence:.2f}s | barge-in: verified phrases only")
+        self.stt_engine = os.getenv(
+            "JARVIS_STT_ENGINE", "moonshine"
+        ).strip().lower()
+        stt_label = (
+            "Moonshine Small Streaming"
+            if self.stt_engine == "moonshine"
+            else "Sherpa Zipformer 20M"
+        )
+        _console_print(
+            f"Brain: {self.model_name} | STT: {stt_label} | "
+            f"TTS: Pocket TTS / {self.tts_voice}"
+        )
+        _console_print("Ctrl+C to stop. AEC enabled; speak naturally to interrupt JARVIS.")
+        _console_print(f"Endpoint silence: {self.stt_endpoint_silence:.2f}s | barge-in: voice activity detection")
         _console_print("=" * 72, flush=True)
         self.load_models()
         self.start_audio()
@@ -1205,6 +1534,16 @@ class DuplexLab:
                 reporter.join(timeout=6.0)
             if self.pending_user_turn is not None:
                 _console_print(f"[SHUTDOWN] Unsent queued speech: {self.pending_user_turn['text']}", flush=True)
+            _console_print(
+                "[AUDIO DIAGNOSTICS] "
+                f"output_underflows={self.output_underflow_count}, "
+                f"output_status_events={self.output_callback_status_count}, "
+                f"queue_gap_callbacks={self.output_queue_gap_callbacks}, "
+                f"silence_frames_during_playback={self.output_silence_frames}, "
+                f"AEC_errors={self.aec_errors}, "
+                f"AEC_reference_missing_samples={self.aec_reference_underrun_samples}",
+                flush=True,
+            )
             self._save_session_reports()
 
 

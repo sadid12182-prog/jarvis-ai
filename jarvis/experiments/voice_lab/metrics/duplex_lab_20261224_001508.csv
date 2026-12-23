@@ -1,0 +1,7 @@
+turn,user_text,user_voiced_seconds,queued_before_brain_ms,barge_in,speech_to_first_partial_ms,speech_to_final_ms,llm_time_to_first_token_ms,llm_total_ms,llm_prompt_eval_ms,llm_generation_ms,llm_tokens_per_second,tts_first_chunk_ms,tts_compute_ms,tts_audio_seconds,tts_real_time_factor,final_to_first_playback_ms,speech_to_first_playback_ms,speech_to_playback_end_ms,playback_duration_ms,interrupted,audio_callback_overflows,assistant_answer,brain_error,tts_error
+1,Turn 1,1.0,0.0,False,644.4,2543.3,6138.1,10584.5,6099.9,4442.1,3.38,312.0,3347.5,5.12,0.654,7609.8,10153.1,15827.2,5674.1,False,0,[hidden in voice-only mode],,
+2,Turn 2,1.4,0.0,False,543.6,2714.6,649.4,8591.8,609.3,7942.9,2.9,221.7,3970.5,7.84,0.506,4536.6,7251.2,15102.1,7850.9,False,0,[hidden in voice-only mode],,
+3,Turn 3,14.2,0.0,False,637.8,15664.7,1089.3,5144.7,1037.5,4055.3,5.18,203.6,2987.0,6.08,0.491,1917.7,17582.4,23636.0,6053.6,False,0,[hidden in voice-only mode],,
+4,Turn 4,10.4,0.0,False,484.4,14253.3,1165.2,11524.9,1095.6,10359.6,4.25,201.7,6721.6,14.16,0.475,2299.4,16552.7,33704.9,17152.1,False,0,[hidden in voice-only mode],,
+5,Turn 5,15.5,0.0,False,954.1,19840.9,1230.1,10790.4,1166.1,9564.0,3.87,169.7,6487.4,13.6,0.477,5544.1,25385.0,38953.3,13568.2,False,0,[hidden in voice-only mode],,
+6,Turn 6,12.3,0.0,False,284.8,14336.9,1372.3,9306.5,1283.0,7933.7,4.79,183.8,4364.6,10.72,0.407,2216.3,16553.2,29812.0,13258.8,True,0,[hidden in voice-only mode],,

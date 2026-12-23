@@ -1,0 +1,87 @@
+JARVIS LOCAL DUPLEX LAB â€” SESSION REPORT
+==========================================================
+Session: duplex_lab_20261223_212857
+Started: 2026-12-23T21:28:57+06:00
+Ended:   2026-12-23T21:30:01+06:00
+Duration: 63.7 seconds (1.1 minutes)
+
+LOCAL MODEL CONFIGURATION
+Brain: gemma4:e2b (Ollama, local)
+STT: Sherpa-ONNX streaming Zipformer EN 20M (local CPU)
+TTS: Pocket TTS / michael (local)
+Endpoint silence: 1.10 seconds
+VAD RMS threshold: 0.008
+Barge-in: deliberate phrases only; incoming speech during model preparation is queued/merged
+
+STARTUP TIMINGS
+sherpa load seconds: 0.993
+tts load seconds: 0.773
+tts warmup seconds: 0.293
+tts warmup audio seconds: 0.96
+ollama warmup seconds: 0.146
+ollama reported model load seconds: 0.001
+
+SESSION TOTALS
+Recognised turns: 4
+Interrupted turns: 0
+Gemma errors: 0
+TTS errors: 0
+Input overflows: 0
+Input audio captured: 55.6 seconds
+
+LATENCY SUMMARY (milliseconds unless stated)
+STT first partial (ms): mean 1052.83, median 730.1, min 489.5, max 2261.6 (n=4)
+STT final transcript (ms): mean 7163.73, median 6987.0, min 3547.0, max 11133.9 (n=4)
+Gemma first token (ms): mean 1862.62, median 801.1, min 652.8, max 5195.5 (n=4)
+Gemma total generation (ms): mean 6177.27, median 5650.0, min 4382.1, max 9027.0 (n=4)
+Gemma generation speed (tokens/sec): mean 4.98, median 4.83, min 4.51, max 5.74 (n=4)
+TTS first audio chunk (ms from TTS start): mean 198.95, median 188.7, min 157.1, max 261.3 (n=4)
+TTS real-time factor (x): mean 0.38, median 0.38, min 0.33, max 0.41 (n=4)
+Speech to first playback (ms): mean 10912.08, median 10338.05, min 9116.5, max 13855.7 (n=4)
+Speech to playback end (ms): mean 17940.78, median 17886.65, min 16373.8, max 19616.0 (n=4)
+
+TURN-BY-TURN RESULTS
+==========================================================
+
+TURN 1 â€” Turn 1
+Interrupted: False | deliberate barge-in: False
+User voiced: 1.2 s | queued before brain: 0.0 ms
+STT first partial: 2261.6 ms | final: 3547.0 ms
+Gemma first token: 5195.5 ms | total: 9027.0 ms | speed: 5.74 tok/s
+TTS first chunk: 176.1 ms | compute: 2447.8 ms | audio: 6.24 s | RTF: 0.392x
+Speech to first playback: 10361.2 ms
+Speech to playback end: 16587.0 ms
+Jarvis response: [hidden in voice-only mode]
+
+TURN 2 â€” Turn 2
+Interrupted: False | deliberate barge-in: False
+User voiced: 5.1 s | queued before brain: 0.0 ms
+STT first partial: 623.0 ms | final: 6734.9 ms
+Gemma first token: 652.8 ms | total: 6185.5 ms | speed: 5.06 tok/s
+TTS first chunk: 201.3 ms | compute: 2961.8 ms | audio: 9.04 s | RTF: 0.328x
+Speech to first playback: 9116.5 ms
+Speech to playback end: 19186.3 ms
+Jarvis response: [hidden in voice-only mode]
+
+TURN 3 â€” Turn 3
+Interrupted: False | deliberate barge-in: False
+User voiced: 5.7 s | queued before brain: 0.0 ms
+STT first partial: 837.2 ms | final: 7239.1 ms
+Gemma first token: 772.1 ms | total: 5114.5 ms | speed: 4.61 tok/s
+TTS first chunk: 261.3 ms | compute: 2234.1 ms | audio: 5.92 s | RTF: 0.377x
+Speech to first playback: 10314.9 ms
+Speech to playback end: 16373.8 ms
+Jarvis response: [hidden in voice-only mode]
+
+TURN 4 â€” Turn 4
+Interrupted: False | deliberate barge-in: False
+User voiced: 8.5 s | queued before brain: 0.0 ms
+STT first partial: 489.5 ms | final: 11133.9 ms
+Gemma first token: 830.1 ms | total: 4382.1 ms | speed: 4.51 tok/s
+TTS first chunk: 157.1 ms | compute: 2349.2 ms | audio: 5.76 s | RTF: 0.408x
+Speech to first playback: 13855.7 ms
+Speech to playback end: 19616.0 ms
+Jarvis response: [hidden in voice-only mode]
+
+A note on interpretation: RTF below 1.0x means TTS generated faster than playback; RTF above 1.0x means generation was slower than real time.
+Interrupted turns may have incomplete generation/playback measurements.

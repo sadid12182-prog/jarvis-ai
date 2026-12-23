@@ -1,0 +1,61 @@
+{
+  "session_id": "duplex_lab_20261224_003038",
+  "started_at": "2026-12-24T00:30:38+06:00",
+  "ended_at": "2026-12-24T00:31:08+06:00",
+  "duration_seconds": 30.48,
+  "model_configuration": {
+    "brain": "gemma4:e2b",
+    "brain_backend": "local Ollama HTTP API",
+    "stt": "Sherpa-ONNX streaming Zipformer EN 20M",
+    "stt_model_directory": "/home/mujibul-kaim/jarvis-project/jarvis-ai-main/jarvis/experiments/voice_lab/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "stt_threads": 1,
+    "tts": "Pocket TTS",
+    "tts_language": "english_18m_2026-10",
+    "tts_voice": "michael",
+    "tts_threads": 2,
+    "endpoint_silence_seconds": 1.1,
+    "vad_rms_threshold": 0.008,
+    "barge_in_policy": "Only sustained 2+ word phrases or explicit stop/wait/cancel/pause commands interrupt active playback; speech during model preparation is queued and merged.",
+    "sample_rate_input": 16000,
+    "sample_rate_output": 24000
+  },
+  "audio_devices": {
+    "input_device_index": 9,
+    "input_device_name": "default",
+    "input_channels_opened": 4,
+    "input_channel_used": 1,
+    "input_sample_rate": 16000,
+    "output_device_index": 9,
+    "output_device_name": "default",
+    "output_sample_rate": 24000,
+    "output_channels": 1
+  },
+  "startup_measurements": {
+    "moonshine_load_seconds": 0.411,
+    "tts_load_seconds": 1.699,
+    "tts_warmup_seconds": 0.295,
+    "tts_warmup_audio_seconds": 0.88,
+    "ollama_warmup_seconds": 0.282,
+    "ollama_reported_model_load_seconds": 0.001
+  },
+  "session_totals": {
+    "turns_transcribed": 0,
+    "interrupted_turns": 0,
+    "brain_errors": 0,
+    "tts_errors": 0,
+    "input_callback_overflows": 118,
+    "input_callback_status_events": 0,
+    "input_audio_seconds": 19.8
+  },
+  "latency_summary": {},
+  "errors": {
+    "brain": [],
+    "tts": []
+  },
+  "turns": [],
+  "files": {
+    "turn_csv": "/home/mujibul-kaim/jarvis-project/jarvis-ai-main/jarvis/experiments/voice_lab/metrics/duplex_lab_20261224_003038.csv",
+    "session_json": "/home/mujibul-kaim/jarvis-project/jarvis-ai-main/jarvis/experiments/voice_lab/metrics/duplex_lab_20261224_003038.json",
+    "readable_report": "/home/mujibul-kaim/jarvis-project/jarvis-ai-main/jarvis/experiments/voice_lab/metrics/duplex_lab_20261224_003038_report.txt"
+  }
+}

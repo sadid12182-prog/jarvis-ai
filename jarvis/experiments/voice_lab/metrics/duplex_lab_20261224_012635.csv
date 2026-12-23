@@ -1,0 +1,13 @@
+turn,user_text,user_voiced_seconds,queued_before_brain_ms,barge_in,speech_to_first_partial_ms,speech_to_final_ms,llm_time_to_first_token_ms,llm_total_ms,llm_prompt_eval_ms,llm_generation_ms,llm_tokens_per_second,tts_first_chunk_ms,tts_compute_ms,tts_audio_seconds,tts_real_time_factor,final_to_first_playback_ms,speech_to_first_playback_ms,speech_to_playback_end_ms,playback_duration_ms,interrupted,audio_callback_overflows,assistant_answer,brain_error,tts_error
+1,Turn 1,0.9,0.0,False,791.8,1561.8,15333.6,19525.5,15301.8,4191.7,3.58,191.2,2251.2,5.04,0.447,16292.1,17853.9,23848.5,5994.6,False,0,[hidden in voice-only mode],,
+2,Turn 2,2.2,0.0,False,22886.4,23783.4,503.2,3162.4,471.1,2659.7,4.89,200.6,2156.8,4.24,0.509,1474.2,25257.6,29534.2,4276.6,False,0,[hidden in voice-only mode],,
+3,Turn 3,3.6,0.0,False,2165.4,5075.1,746.0,1976.4,709.2,1230.6,9.75,122.1,1075.4,3.36,0.32,2102.2,7177.3,10536.9,3359.6,False,0,[hidden in voice-only mode],,
+4,Turn 4,3.7,0.0,True,1407.2,4780.7,599.9,,,,,251.5,5450.3,8.24,0.661,4326.5,9107.2,16160.8,7053.6,True,0,[hidden in voice-only mode],,
+5,Turn 5,2.1,0.0,False,5534.2,5534.7,1793.3,4909.6,248.1,3116.1,5.78,186.0,2368.0,5.2,0.455,2663.5,8198.1,14118.4,5920.3,False,0,[hidden in voice-only mode],,
+6,Turn 6,0.2,7794.4,True,0.0,786.7,625.2,,,,,198.0,1652.1,2.64,0.626,9627.5,10414.2,12606.3,2192.1,True,0,[hidden in voice-only mode],,
+7,Turn 7,2.8,0.0,True,6669.8,7973.7,1039.7,,,,,299.8,0.0,1.36,0.0,3278.2,11251.9,12498.7,1246.8,True,0,[hidden in voice-only mode],,
+8,Turn 8,1.2,0.0,True,1362.2,2180.8,811.7,3953.2,268.1,3064.1,4.24,569.9,2916.1,4.4,0.663,2201.1,4382.0,8799.9,4417.9,True,0,[hidden in voice-only mode],,
+9,Turn 9,1.7,0.0,True,7391.8,7392.0,489.5,,,,,346.0,0.0,0.48,0.0,2048.3,9440.3,10343.9,903.6,True,0,[hidden in voice-only mode],,
+10,Turn 10,3.3,0.0,True,3045.6,5332.4,515.0,,,,,154.9,1231.0,1.36,0.905,1746.1,7078.5,8839.8,1761.3,True,0,[hidden in voice-only mode],,
+11,Turn 11,0.6,0.0,True,1371.2,1371.5,1228.5,6006.8,260.9,4777.2,4.19,273.1,2622.3,5.2,0.504,2174.6,3546.0,9616.1,6070.1,True,0,[hidden in voice-only mode],,
+12,Turn 12,1.6,0.0,False,8636.9,9661.2,521.6,,,,,,0.0,0.0,,,,11555.3,,True,0,[hidden in voice-only mode],,

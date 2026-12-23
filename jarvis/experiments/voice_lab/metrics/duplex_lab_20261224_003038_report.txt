@@ -1,0 +1,39 @@
+JARVIS LOCAL DUPLEX LAB â€” SESSION REPORT
+==========================================================
+Session: duplex_lab_20261224_003038
+Started: 2026-12-24T00:30:38+06:00
+Ended:   2026-12-24T00:31:08+06:00
+Duration: 30.5 seconds (0.5 minutes)
+
+LOCAL MODEL CONFIGURATION
+Brain: gemma4:e2b (Ollama, local)
+STT: Sherpa-ONNX streaming Zipformer EN 20M (local CPU)
+TTS: Pocket TTS / michael (local)
+Endpoint silence: 1.10 seconds
+VAD RMS threshold: 0.008
+Barge-in: deliberate phrases only; incoming speech during model preparation is queued/merged
+
+STARTUP TIMINGS
+moonshine load seconds: 0.411
+tts load seconds: 1.699
+tts warmup seconds: 0.295
+tts warmup audio seconds: 0.88
+ollama warmup seconds: 0.282
+ollama reported model load seconds: 0.001
+
+SESSION TOTALS
+Recognised turns: 0
+Interrupted turns: 0
+Gemma errors: 0
+TTS errors: 0
+Input overflows: 118
+Input audio captured: 19.8 seconds
+
+LATENCY SUMMARY (milliseconds unless stated)
+No completed turn metrics were recorded.
+
+TURN-BY-TURN RESULTS
+==========================================================
+
+A note on interpretation: RTF below 1.0x means TTS generated faster than playback; RTF above 1.0x means generation was slower than real time.
+Interrupted turns may have incomplete generation/playback measurements.

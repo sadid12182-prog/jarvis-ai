@@ -20,6 +20,10 @@ dependencies = [
     "pocket-tts==4.0.1",
     "edge-tts>=7.4.2",
     "gradio>=6.34.0",
+    "sherpa-onnx>=2.0.4",
+    "sherpa-onnx-bin>=2.0.4",
+    "pywebrtc-audio==0.2.0",
+    "moonshine-voice>=0.1.6",
 ]
 
 [dependency-groups]
